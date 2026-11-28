@@ -41,6 +41,7 @@ fun ProductionMainScreen(
     dataBeranda: ProductionHomeUi? = null,
     dataBahanBaku: List<BahanBakuUi>? = null,
     dataBatch: List<BatchProduksiUi>? = null,
+    daftarPemasokObj: List<com.stb.sirabas.data.remote.SupplierDto> = emptyList(),
     onSimpanBahanBaku: ((BahanBakuUi) -> Unit)? = null,
     onSimpanBatch: ((BatchProduksiUi) -> Unit)? = null,
     usernamePanduan: String = "",
@@ -344,6 +345,7 @@ fun ProductionMainScreen(
                             "tambah_bahan" -> {
                                 FormBahanBakuScreen(
                                     kodeBaru = kodeBahanBerikutnya,
+                                    daftarPemasokObj = daftarPemasokObj,
                                     daftarPemasok = semuaPenerimaan.map { it.supplier }.filter { it.isNotBlank() }.distinct(),
                                     daftarDaerah = semuaPenerimaan.map { it.asalDaerah }.filter { it.isNotBlank() }.distinct(),
                                     onKembali = {

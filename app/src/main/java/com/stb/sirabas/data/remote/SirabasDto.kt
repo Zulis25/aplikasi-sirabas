@@ -127,6 +127,17 @@ data class ProductDto(
     val gambar_path: String? = null
 )
 
+data class SupplierDto(
+    val id_pemasok: Int? = null,
+    val nama_pemasok: String,
+    val asal_daerah: String? = null
+)
+
+data class CustomerDto(
+    val id_pelanggan: Int? = null,
+    val nama_pelanggan: String
+)
+
 data class InvoiceItemRequest(
     val kode_produk: String,
     val jumlah: Int,
@@ -136,7 +147,9 @@ data class InvoiceItemRequest(
 data class InvoiceRequest(
     val nomor_invoice: String,
     val pelanggan: String,
-    val items: List<InvoiceItemRequest>
+    val items: List<InvoiceItemRequest>,
+    val jumlah_dibayar: Long = 0,
+    val metode_bayar: String? = "TUNAI"
 )
 
 data class ProductionOrderDto(

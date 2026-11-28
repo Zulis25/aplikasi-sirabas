@@ -24,6 +24,19 @@ class PenjualanRepository(private val api: SirabasApi) {
         }
     }
 
+    suspend fun getCustomers(): ApiResult<List<com.stb.sirabas.data.remote.CustomerDto>> {
+        return try {
+            val response = api.getCustomers()
+            if (response.isSuccessful && response.body() != null) {
+                ApiResult.Success(response.body()!!)
+            } else {
+                ApiResult.Error("Gagal mengambil daftar pelanggan (${response.code()})", response.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Gagal terhubung ke server: ${e.localizedMessage}")
+        }
+    }
+
     suspend fun getInvoices(): ApiResult<List<InvoiceDto>> {
         return try {
             val response = api.getInvoices()

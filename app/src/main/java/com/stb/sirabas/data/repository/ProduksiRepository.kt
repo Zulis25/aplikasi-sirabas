@@ -31,6 +31,19 @@ class ProduksiRepository(private val api: SirabasApi) {
         }
     }
 
+    suspend fun getSuppliers(): ApiResult<List<com.stb.sirabas.data.remote.SupplierDto>> {
+        return try {
+            val response = api.getSuppliers()
+            if (response.isSuccessful && response.body() != null) {
+                ApiResult.Success(response.body()!!)
+            } else {
+                ApiResult.Error("Gagal mengambil data pemasok (${response.code()})", response.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Gagal terhubung ke server: ${e.localizedMessage}")
+        }
+    }
+
     suspend fun createRawMaterial(request: RawMaterialRequest): ApiResult<RawMaterialCreatedDto> {
         return try {
             val response = api.createRawMaterial(request)

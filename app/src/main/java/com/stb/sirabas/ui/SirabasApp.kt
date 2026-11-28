@@ -612,6 +612,7 @@ private fun DashboardPenjualanSirabas(
 ) {
     var produkUtama by remember { mutableStateOf<List<ProdukPenjualanUi>>(emptyList()) }
     var produkSamping by remember { mutableStateOf<List<ProdukPenjualanUi>>(emptyList()) }
+    var daftarPelangganState by remember { mutableStateOf<List<String>>(emptyList()) }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -619,6 +620,18 @@ private fun DashboardPenjualanSirabas(
         {
             scope.launch {
                 isRefreshing = true
+                when (val resCust = penjualanRepository.getCustomers()) {
+                    is ApiResult.Success -> {
+                        val custNames = resCust.data.orEmpty().map { it.nama_pelanggan }.filter { it.isNotBlank() }
+                        val invCustNames = daftarInvoice.map { it.pelanggan }.filter { it.isNotBlank() }
+                        daftarPelangganState = (custNames + invCustNames + listOf("MBG A", "MBG B", "Toko Sinar Jaya", "CV. Berkah Utama")).distinct()
+                    }
+                    is ApiResult.Error -> {
+                        val invCustNames = daftarInvoice.map { it.pelanggan }.filter { it.isNotBlank() }
+                        daftarPelangganState = (invCustNames + listOf("MBG A", "MBG B", "Toko Sinar Jaya", "CV. Berkah Utama")).distinct()
+                    }
+                }
+
                 when (val res = penjualanRepository.getProducts()) {
                     is ApiResult.Success -> {
                         val list = res.data.orEmpty()
@@ -689,23 +702,42 @@ private fun DashboardPenjualanSirabas(
                 when (val resInv = penjualanRepository.getInvoices()) {
                     is ApiResult.Success -> {
                         val invs = resInv.data.orEmpty().map { inv ->
-                            val itemsMapped = inv.items.orEmpty().map { item ->
-                                val price = item.harga?.takeIf { it > 0 }
-                                    ?: item.harga_satuan?.takeIf { it > 0 }
-                                    ?: item.subtotal?.let { if (item.jumlah > 0) it / item.jumlah else null }
-                                    ?: 0L
+                            val rawItems = inv.items.orEmpty()
+                            val itemsMapped = if (rawItems.isNotEmpty()) {
+                                rawItems.map { item ->
+                                    val price = item.harga?.takeIf { it > 0 }
+                                        ?: item.harga_satuan?.takeIf { it > 0 }
+                                        ?: item.subtotal?.let { if (item.jumlah > 0) it / item.jumlah else null }
+                                        ?: 0L
 
-                                ItemPesananUi(
-                                    produk = ProdukPenjualanUi(
-                                        kode = item.kode_produk.orEmpty(),
-                                        nama = item.nama_produk.orEmpty().ifBlank { item.kode_produk.orEmpty() },
-                                        kemasan = item.kemasan.orEmpty().ifBlank { "karung" },
-                                        satuanJual = "karung",
-                                        stokTersedia = 99,
-                                        hargaKatalog = price
-                                    ),
-                                    jumlah = item.jumlah,
-                                    hargaSatuan = price
+                                    ItemPesananUi(
+                                        produk = ProdukPenjualanUi(
+                                            kode = item.kode_produk.orEmpty(),
+                                            nama = item.nama_produk.orEmpty().ifBlank { item.kode_produk.orEmpty() },
+                                            kemasan = item.kemasan.orEmpty().ifBlank { "karung" },
+                                            satuanJual = "karung",
+                                            stokTersedia = 99,
+                                            hargaKatalog = price
+                                        ),
+                                        jumlah = item.jumlah,
+                                        hargaSatuan = price
+                                    )
+                                }
+                            } else {
+                                val tagihan = inv.total_tagihan ?: inv.total ?: 0L
+                                listOf(
+                                    ItemPesananUi(
+                                        produk = ProdukPenjualanUi(
+                                            kode = "TAGIHAN",
+                                            nama = "Total Tagihan Invoice",
+                                            kemasan = "Paket",
+                                            satuanJual = "unit",
+                                            stokTersedia = 99,
+                                            hargaKatalog = tagihan
+                                        ),
+                                        jumlah = 1,
+                                        hargaSatuan = tagihan
+                                    )
                                 )
                             }
                             val paid = if (inv.jumlah_dibayar > 0) inv.jumlah_dibayar else inv.pembayaran.orEmpty().sumOf { it.jumlah }
@@ -786,7 +818,7 @@ private fun DashboardPenjualanSirabas(
                 trenHarian = tren,
                 hasilProduksi = produkUtama,
                 hasilSamping = produkSamping,
-                daftarPelanggan = listOf("MBG A", "MBG B"),
+                daftarPelanggan = if (daftarPelangganState.isNotEmpty()) daftarPelangganState else listOf("MBG A", "MBG B"),
                 onKonfirmasiInvoice = { newInv ->
                     scope.launch {
                         val req = com.stb.sirabas.data.remote.InvoiceRequest(
@@ -798,17 +830,12 @@ private fun DashboardPenjualanSirabas(
                                     jumlah = itm.jumlah,
                                     harga = itm.hargaSatuan
                                 )
-                            }
+                            },
+                            jumlah_dibayar = newInv.jumlahDibayar,
+                            metode_bayar = toApiMetode(newInv.metodePembayaran)
                         )
                         when (val res = penjualanRepository.createInvoice(req)) {
                             is ApiResult.Success -> {
-                                if (newInv.jumlahDibayar > 0) {
-                                    penjualanRepository.addPayment(
-                                        nomorInvoice = newInv.nomor,
-                                        jumlah = newInv.jumlahDibayar,
-                                        metodeBayar = newInv.metodePembayaran ?: "TUNAI"
-                                    )
-                                }
                                 onInvoiceBaru(newInv)
                                 onPesan("Invoice ${newInv.nomor} berhasil dibuat di server.")
                                 loadData()
@@ -837,7 +864,7 @@ private fun DashboardPenjualanSirabas(
                                 when (val res = penjualanRepository.addPayment(
                                     nomorInvoice = invoiceBaru.nomor,
                                     jumlah = selisih,
-                                    metodeBayar = invoiceBaru.metodePembayaran ?: "TUNAI"
+                                    metodeBayar = toApiMetode(invoiceBaru.metodePembayaran)
                                 )) {
                                     is ApiResult.Success -> {
                                         daftarInvoice[indeks] = invoiceBaru
@@ -879,12 +906,20 @@ private fun DashboardProduksiSirabas(
     var daftarBatch by remember { mutableStateOf<List<BatchProduksiUi>>(emptyList()) }
     var pesananProduksi by remember { mutableStateOf<List<ProductionOrderUi>>(emptyList()) }
     var katalogProduk by remember { mutableStateOf<List<com.stb.sirabas.data.remote.ProductDto>>(emptyList()) }
+    var daftarPemasokApi by remember { mutableStateOf<List<com.stb.sirabas.data.remote.SupplierDto>>(emptyList()) }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val loadData: () -> Unit = {
         scope.launch {
             isRefreshing = true
+            when (val resSupp = produksiRepository.getSuppliers()) {
+                is ApiResult.Success -> {
+                    daftarPemasokApi = resSupp.data.orEmpty()
+                }
+                is ApiResult.Error -> {}
+            }
+
             when (val resProd = penjualanRepository.getProducts()) {
                 is ApiResult.Success -> {
                     katalogProduk = resProd.data.orEmpty()
@@ -1029,6 +1064,7 @@ private fun DashboardProduksiSirabas(
             usernamePanduan = profil.username,
             dataBahanBaku = daftarBahan,
             dataBatch = daftarBatch,
+            daftarPemasokObj = daftarPemasokApi,
             onSimpanBahanBaku = { b ->
                 scope.launch {
                     try {
@@ -1194,4 +1230,9 @@ private fun parseApiErrorMessage(msg: String): String {
     } else {
         msg
     }
+}
+
+private fun toApiMetode(metode: String?): String {
+    val m = metode.orEmpty().trim().lowercase(Locale.ROOT)
+    return if (m.contains("transfer") || m.contains("bank")) "TRANSFER" else "TUNAI"
 }

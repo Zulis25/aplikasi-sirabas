@@ -30,6 +30,9 @@ interface SirabasApi {
     @GET("raw-materials")
     suspend fun getRawMaterials(): Response<List<RawMaterialDto>>
 
+    @GET("suppliers")
+    suspend fun getSuppliers(): Response<List<SupplierDto>>
+
     @POST("raw-materials")
     suspend fun createRawMaterial(
         @Body body: RawMaterialRequest
@@ -60,6 +63,9 @@ interface SirabasApi {
 
     @GET("products")
     suspend fun getProducts(): Response<List<ProductDto>>
+
+    @GET("customers")
+    suspend fun getCustomers(): Response<List<CustomerDto>>
 
     @POST("invoices")
     suspend fun createInvoice(

@@ -26,6 +26,7 @@ fun FormBahanBakuScreen(
     kodeBaru: String,
     onKembali: () -> Unit,
     drafAwal: DrafPenerimaanUi? = null,
+    daftarPemasokObj: List<com.stb.sirabas.data.remote.SupplierDto> = emptyList(),
     daftarPemasok: List<String> = emptyList(),
     daftarDaerah: List<String> = emptyList(),
     onSimpanDraf: ((DrafPenerimaanUi) -> Unit)? = null,
@@ -162,22 +163,59 @@ fun FormBahanBakuScreen(
 
                 DropdownMenu(
                     expanded = pemasokDropdownOpen,
-                    onDismissRequest = { pemasokDropdownOpen = false }
+                    onDismissRequest = { pemasokDropdownOpen = false },
+                    modifier = Modifier.fillMaxWidth(0.85f)
                 ) {
-                    pilihanPemasok.forEach { nama ->
+                    val opsiPemasok = (daftarPemasokObj.map { it.nama_pemasok } + pilihanPemasok)
+                        .filter { it.isNotBlank() }
+                        .distinct()
+
+                    if (opsiPemasok.isEmpty()) {
                         DropdownMenuItem(
-                            text = { Text(nama) },
-                            onClick = {
-                                supplier = nama
-                                pemasokDropdownOpen = false
-                            }
+                            text = { Text("Belum ada pemasok tersimpan di database") },
+                            onClick = {},
+                            enabled = false
                         )
+                    } else {
+                        opsiPemasok.forEach { nama ->
+                            val obj = daftarPemasokObj.firstOrNull { it.nama_pemasok.equals(nama, ignoreCase = true) }
+                            val daerahPemasok = obj?.asal_daerah.orEmpty()
+
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(nama, fontWeight = FontWeight.Bold)
+                                        if (daerahPemasok.isNotBlank()) {
+                                            Text(
+                                                "Asal daerah: $daerahPemasok",
+                                                fontSize = 12.sp,
+                                                color = Color.Gray
+                                            )
+                                        }
+                                    }
+                                },
+                                onClick = {
+                                    supplier = nama
+                                    if (daerahPemasok.isNotBlank()) {
+                                        daerah = daerahPemasok
+                                    }
+                                    pemasokDropdownOpen = false
+                                }
+                            )
+                        }
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("+ Pemasok Baru (Lainnya...)", fontWeight = FontWeight.Bold, color = AccessColors.Green) },
+                        text = {
+                            Text(
+                                "+ Pemasok Baru (Lainnya...)",
+                                fontWeight = FontWeight.Bold,
+                                color = AccessColors.Green
+                            )
+                        },
                         onClick = {
                             supplier = ""
+                            daerah = ""
                             pemasokDropdownOpen = false
                         }
                     )
