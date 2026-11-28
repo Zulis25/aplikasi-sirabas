@@ -622,7 +622,7 @@ private fun DashboardPenjualanSirabas(
                 when (val res = penjualanRepository.getProducts()) {
                     is ApiResult.Success -> {
                         val list = res.data.orEmpty()
-                        produkUtama = list.filter { !it.jenis_produk.equals("samping", true) && !it.kemasan.equals("curah", true) }
+                        produkUtama = list.filter { !it.jenis_produk.orEmpty().contains("samping", ignoreCase = true) && !it.kemasan.equals("curah", true) }
                             .map { p ->
                                 val foto = when {
                                     p.kode.contains("PREMIUM-5", ignoreCase = true) -> R.drawable.premium_5kg
@@ -654,7 +654,7 @@ private fun DashboardPenjualanSirabas(
                                 )
                             }
 
-                        produkSamping = list.filter { it.jenis_produk.equals("samping", true) || it.kemasan.equals("curah", true) }
+                        val sampingFromApi = list.filter { it.jenis_produk.orEmpty().contains("samping", ignoreCase = true) || it.kemasan.equals("curah", true) }
                             .map { p ->
                                 ProdukPenjualanUi(
                                     kode = p.kode,
@@ -665,6 +665,21 @@ private fun DashboardPenjualanSirabas(
                                     hargaKatalog = p.harga_katalog
                                 )
                             }
+
+                        val defaultSamping = listOf(
+                            "Dedak Halus", "Dedak Kasar", "Menir", "Reject", "Broken", "Sekam"
+                        ).map { nama ->
+                            ProdukPenjualanUi(
+                                kode = "SAMPING-${nama.uppercase(Locale.ROOT).replace(' ', '-')}",
+                                nama = nama,
+                                kemasan = "Curah",
+                                satuanJual = "kg",
+                                stokTersedia = 50,
+                                hargaKatalog = 3_000L
+                            )
+                        }
+
+                        produkSamping = if (sampingFromApi.isNotEmpty()) sampingFromApi else defaultSamping
                     }
                     is ApiResult.Error -> {
                         onPesan(res.message)

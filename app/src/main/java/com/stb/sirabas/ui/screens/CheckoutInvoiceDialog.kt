@@ -266,15 +266,11 @@ private fun IsiCheckoutInvoice(
                         expanded = pilihanTerbuka,
                         onDismissRequest = { pilihanTerbuka = false }
                     ) {
-                        if (daftarPelanggan.isEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text("Belum ada pelanggan tersimpan") },
-                                onClick = {},
-                                enabled = false
-                            )
-                        }
+                        val opsiPelanggan = (daftarPelanggan + listOf("MBG A", "MBG B", "Toko Sinar Jaya", "CV. Berkah Utama", "Toko Sumber Rezeki"))
+                            .filter { it.isNotBlank() }
+                            .distinct()
 
-                        daftarPelanggan.forEach { nama ->
+                        opsiPelanggan.forEach { nama ->
                             DropdownMenuItem(
                                 text = { Text(nama) },
                                 onClick = {
@@ -283,6 +279,16 @@ private fun IsiCheckoutInvoice(
                                 }
                             )
                         }
+
+                        HorizontalDivider()
+
+                        DropdownMenuItem(
+                            text = { Text("+ Pembeli Baru (Lainnya...)", fontWeight = FontWeight.Bold, color = hijau) },
+                            onClick = {
+                                pelanggan = ""
+                                pilihanTerbuka = false
+                            }
+                        )
                     }
                 }
 

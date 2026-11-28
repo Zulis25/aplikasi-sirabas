@@ -26,6 +26,8 @@ fun FormBahanBakuScreen(
     kodeBaru: String,
     onKembali: () -> Unit,
     drafAwal: DrafPenerimaanUi? = null,
+    daftarPemasok: List<String> = emptyList(),
+    daftarDaerah: List<String> = emptyList(),
     onSimpanDraf: ((DrafPenerimaanUi) -> Unit)? = null,
     sedangMenyimpan: Boolean = false,
     onSimpan: (BahanBakuUi) -> Unit
@@ -48,6 +50,21 @@ fun FormBahanBakuScreen(
     var sosoh by rememberSaveable(idDraf) { mutableStateOf(drafAwal?.sosoh.orEmpty()) }
     var broken by rememberSaveable(idDraf) { mutableStateOf(drafAwal?.broken.orEmpty()) }
     var periksa by rememberSaveable(idDraf) { mutableStateOf(false) }
+
+    var pemasokDropdownOpen by remember { mutableStateOf(false) }
+    var daerahDropdownOpen by remember { mutableStateOf(false) }
+
+    val pilihanPemasok = remember(daftarPemasok) {
+        (daftarPemasok + listOf("Pak Haji Syamsul", "Kelompok Tani Berkah", "Koptan Sinar Tani", "Maju Jaya", "zul"))
+            .filter { it.isNotBlank() }
+            .distinct()
+    }
+
+    val pilihanDaerah = remember(daftarDaerah) {
+        (daftarDaerah + listOf("Kab. Maros", "Kab. Sidrap", "Kab. Pinrang", "Kab. Bone", "Kab. Wajo"))
+            .filter { it.isNotBlank() }
+            .distinct()
+    }
 
     // Menerima angka desimal dengan koma maupun titik.
     val beratAngka = bacaAngkaBahan(berat)
@@ -122,23 +139,95 @@ fun FormBahanBakuScreen(
                 }
             }
 
-            KolomPenerimaan(
-                judul = "Nama pemasok",
-                nilai = supplier,
-                ubah = { supplier = it },
-                error = if (periksa && supplier.isBlank()) {
-                    "Masukkan nama pemasok."
-                } else null
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                KolomPenerimaan(
+                    judul = "Nama pemasok",
+                    nilai = supplier,
+                    ubah = { supplier = it },
+                    petunjuk = "Pilih dari daftar atau ketik nama pemasok baru",
+                    error = if (periksa && supplier.isBlank()) {
+                        "Masukkan nama pemasok."
+                    } else null
+                )
 
-            KolomPenerimaan(
-                judul = "Asal daerah",
-                nilai = daerah,
-                ubah = { daerah = it },
-                error = if (periksa && daerah.isBlank()) {
-                    "Masukkan asal daerah bahan baku."
-                } else null
-            )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = 8.dp, top = 2.dp)
+                ) {
+                    TextButton(onClick = { pemasokDropdownOpen = true }) {
+                        Text("Pilih Pemasok ▾", color = AccessColors.Green, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                DropdownMenu(
+                    expanded = pemasokDropdownOpen,
+                    onDismissRequest = { pemasokDropdownOpen = false }
+                ) {
+                    pilihanPemasok.forEach { nama ->
+                        DropdownMenuItem(
+                            text = { Text(nama) },
+                            onClick = {
+                                supplier = nama
+                                pemasokDropdownOpen = false
+                            }
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("+ Pemasok Baru (Lainnya...)", fontWeight = FontWeight.Bold, color = AccessColors.Green) },
+                        onClick = {
+                            supplier = ""
+                            pemasokDropdownOpen = false
+                        }
+                    )
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxWidth()) {
+                KolomPenerimaan(
+                    judul = "Asal daerah",
+                    nilai = daerah,
+                    ubah = { daerah = it },
+                    petunjuk = "Pilih daerah asal atau ketik daerah baru",
+                    error = if (periksa && daerah.isBlank()) {
+                        "Masukkan asal daerah bahan baku."
+                    } else null
+                )
+
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = 8.dp, top = 2.dp)
+                ) {
+                    TextButton(onClick = { daerahDropdownOpen = true }) {
+                        Text("Pilih Daerah ▾", color = AccessColors.Green, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                DropdownMenu(
+                    expanded = daerahDropdownOpen,
+                    onDismissRequest = { daerahDropdownOpen = false }
+                ) {
+                    pilihanDaerah.forEach { nama ->
+                        DropdownMenuItem(
+                            text = { Text(nama) },
+                            onClick = {
+                                daerah = nama
+                                daerahDropdownOpen = false
+                            }
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("+ Daerah Baru (Lainnya...)", fontWeight = FontWeight.Bold, color = AccessColors.Green) },
+                        onClick = {
+                            daerah = ""
+                            daerahDropdownOpen = false
+                        }
+                    )
+                }
+            }
 
             KolomPenerimaan(
                 judul = "Tanggal masuk",

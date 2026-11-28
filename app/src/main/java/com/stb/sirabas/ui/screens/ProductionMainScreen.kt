@@ -344,6 +344,8 @@ fun ProductionMainScreen(
                             "tambah_bahan" -> {
                                 FormBahanBakuScreen(
                                     kodeBaru = kodeBahanBerikutnya,
+                                    daftarPemasok = semuaPenerimaan.map { it.supplier }.filter { it.isNotBlank() }.distinct(),
+                                    daftarDaerah = semuaPenerimaan.map { it.asalDaerah }.filter { it.isNotBlank() }.distinct(),
                                     onKembali = {
                                         halamanProduksi = "bahan"
                                     },
