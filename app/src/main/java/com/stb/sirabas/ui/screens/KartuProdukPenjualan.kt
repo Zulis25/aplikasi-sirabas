@@ -67,7 +67,7 @@ fun KartuProdukPenjualan(
     val jumlah = if (stok == 0) 0 else jumlahPilihan.coerceIn(1, stok)
     val harga = hargaTeks.toLongOrNull()
     val hargaValid = harga != null && harga > 0L
-    val bisaDitambah = hargaValid && jumlah > 0
+    val bisaDitambah = hargaValid && stok > 0 && jumlah in 1..stok
 
     val subtotal = if (harga != null && harga > 0L && jumlah > 0) {
         BigDecimal.valueOf(harga) * BigDecimal.valueOf(jumlah.toLong())
@@ -105,8 +105,17 @@ fun KartuProdukPenjualan(
 
                     when {
                         !url.isNullOrBlank() -> {
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val request = remember(url) {
+                                coil.request.ImageRequest.Builder(context)
+                                    .data(url)
+                                    .crossfade(true)
+                                    .diskCachePolicy(coil.request.CachePolicy.ENABLED)
+                                    .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
+                                    .build()
+                            }
                             AsyncImage(
-                                model = url,
+                                model = request,
                                 contentDescription = "${produk.nama}, ${produk.kemasan}",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
@@ -148,9 +157,9 @@ fun KartuProdukPenjualan(
 
                     Text(
                         text = if (stok > 0) {
-                            "Tersedia $stok ${produk.satuanJual}"
+                            "Tersedia ${formatAngka.format(stok)} ${produk.satuanJual}"
                         } else {
-                            "Stok habis"
+                            "Stok habis (0 ${produk.satuanJual})"
                         },
                         color = if (stok > 0) warna.primary else warna.onSurfaceVariant,
                         fontSize = 13.sp,

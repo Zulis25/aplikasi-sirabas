@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -97,12 +98,18 @@ fun FormProdukReturScreen(
                 label = { Text("Nama pelanggan") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                trailingIcon = {
-                    IconButton(onClick = { pelangganDropdownOpen = true }) {
-                        Text("▾", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AccessColors.Green)
-                    }
-                }
+                supportingText = { Text("Pilih dari daftar atau ketik nama pelanggan baru") }
             )
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 8.dp, top = 2.dp)
+            ) {
+                TextButton(onClick = { pelangganDropdownOpen = true }) {
+                    Text("Pilih Pelanggan ▾", color = AccessColors.Green, fontWeight = FontWeight.Bold)
+                }
+            }
 
             DropdownMenu(
                 expanded = pelangganDropdownOpen,
@@ -111,7 +118,7 @@ fun FormProdukReturScreen(
             ) {
                 if (pilihanPelanggan.isEmpty()) {
                     DropdownMenuItem(
-                        text = { Text("Belum ada pelanggan tersimpan") },
+                        text = { Text("Belum ada pelanggan tersimpan di database") },
                         onClick = {},
                         enabled = false
                     )

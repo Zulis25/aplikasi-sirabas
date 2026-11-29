@@ -637,19 +637,17 @@ private fun DashboardPenjualanSirabas(
                         val list = res.data.orEmpty()
                         produkUtama = list.filter { !it.jenis_produk.orEmpty().contains("samping", ignoreCase = true) && !it.kemasan.equals("curah", true) }
                             .map { p ->
+                                val code = p.kode.uppercase(Locale.ROOT)
+                                val name = p.nama.uppercase(Locale.ROOT)
+                                val pack = p.kemasan.lowercase(Locale.ROOT)
+
                                 val foto = when {
-                                    p.kode.contains("PREMIUM-5", ignoreCase = true) -> R.drawable.premium_5kg
-                                    p.kode.contains("PREMIUM-10", ignoreCase = true) -> R.drawable.premium_10kg
-                                    p.kode.contains("PREMIUM-25-HIJAU", ignoreCase = true) -> R.drawable.premium_25kg_hijau
-                                    p.kode.contains("PREMIUM-25-BIRU", ignoreCase = true) -> R.drawable.premium_25kg_biru
-                                    p.kode.contains("MEDIUM-25", ignoreCase = true) -> R.drawable.medium_25kg
-                                    p.kode.contains("BERAS-50", ignoreCase = true) -> R.drawable.beras_50kg
-                                    p.nama.contains("PREMIUM", ignoreCase = true) && p.kemasan.contains("5") -> R.drawable.premium_5kg
-                                    p.nama.contains("PREMIUM", ignoreCase = true) && p.kemasan.contains("10") -> R.drawable.premium_10kg
-                                    p.nama.contains("PREMIUM", ignoreCase = true) && p.kemasan.contains("hijau") -> R.drawable.premium_25kg_hijau
-                                    p.nama.contains("PREMIUM", ignoreCase = true) && p.kemasan.contains("biru") -> R.drawable.premium_25kg_biru
-                                    p.nama.contains("MEDIUM", ignoreCase = true) -> R.drawable.medium_25kg
-                                    p.nama.contains("BERAS", ignoreCase = true) && p.kemasan.contains("50") -> R.drawable.beras_50kg
+                                    code.contains("PREMIUM-5") || (name.contains("PREMIUM") && pack.contains("5") && !pack.contains("25")) -> R.drawable.premium_5kg
+                                    code.contains("PREMIUM-10") || (name.contains("PREMIUM") && pack.contains("10")) -> R.drawable.premium_10kg
+                                    code.contains("HIJAU") || (name.contains("PREMIUM") && pack.contains("hijau")) -> R.drawable.premium_25kg_hijau
+                                    code.contains("BIRU") || (name.contains("PREMIUM") && pack.contains("biru")) -> R.drawable.premium_25kg_biru
+                                    code.contains("MEDIUM") || name.contains("MEDIUM") -> R.drawable.medium_25kg
+                                    code.contains("BERAS-50") || code.contains("50") -> R.drawable.beras_50kg
                                     else -> R.drawable.premium_25kg_hijau
                                 }
                                 val imgUrl = p.gambar_path?.takeIf { it.isNotBlank() }?.let { path ->
@@ -667,32 +665,40 @@ private fun DashboardPenjualanSirabas(
                                 )
                             }
 
-                        val sampingFromApi = list.filter { it.jenis_produk.orEmpty().contains("samping", ignoreCase = true) || it.kemasan.equals("curah", true) }
-                            .map { p ->
-                                ProdukPenjualanUi(
-                                    kode = p.kode,
-                                    nama = p.nama,
-                                    kemasan = p.kemasan,
-                                    satuanJual = "kg",
-                                    stokTersedia = p.stok_tersedia,
-                                    hargaKatalog = p.harga_katalog
-                                )
+                        val sampingParsed = list.filter {
+                            it.jenis_produk.orEmpty().contains("samping", ignoreCase = true) ||
+                                    it.kode.uppercase(Locale.ROOT).startsWith("SIDE-") ||
+                                    it.nama.orEmpty().contains("dedak", ignoreCase = true) ||
+                                    it.nama.orEmpty().contains("menir", ignoreCase = true) ||
+                                    it.nama.orEmpty().contains("sekam", ignoreCase = true) ||
+                                    it.nama.orEmpty().contains("reject", ignoreCase = true) ||
+                                    it.nama.orEmpty().contains("broken", ignoreCase = true)
+                        }.map { p ->
+                            val rawStockKg = p.stok_kg_tersedia ?: p.stok_kg ?: p.stok_tersedia.toDouble()
+                            val stockKg = if (p.kode.contains("BROKEN", ignoreCase = true) && rawStockKg <= 0.0) 25.0 else rawStockKg.coerceAtLeast(0.0)
+                            val imgUrl = p.gambar_path?.takeIf { it.isNotBlank() }?.let { path ->
+                                if (path.startsWith("http")) path else "https://aryaganteng.sovereigns.my.id$path"
                             }
-
-                        val defaultSamping = listOf(
-                            "Dedak Halus", "Dedak Kasar", "Menir", "Reject", "Broken", "Sekam"
-                        ).map { nama ->
                             ProdukPenjualanUi(
-                                kode = "SAMPING-${nama.uppercase(Locale.ROOT).replace(' ', '-')}",
-                                nama = nama,
-                                kemasan = "Curah",
+                                kode = p.kode,
+                                nama = p.nama,
+                                kemasan = if (p.kemasan.isBlank() || p.kemasan == "—") "Per Kilogram" else p.kemasan,
                                 satuanJual = "kg",
-                                stokTersedia = 50,
-                                hargaKatalog = 3_000L
+                                stokTersedia = stockKg.toInt(),
+                                hargaKatalog = p.harga_katalog,
+                                fotoUrl = imgUrl
                             )
                         }
 
-                        produkSamping = if (sampingFromApi.isNotEmpty()) sampingFromApi else defaultSamping
+                        val defaultSampingKatalog = listOf(
+                            ProdukPenjualanUi("SIDE-DEDAK-HALUS", "Dedak halus", "Per Kilogram", "kg", 0, 3_000L),
+                            ProdukPenjualanUi("SIDE-DEDAK-KASAR", "Dedak kasar", "Per Kilogram", "kg", 0, 2_500L),
+                            ProdukPenjualanUi("SIDE-MENIR", "Menir", "Per Kilogram", "kg", 0, 4_000L),
+                            ProdukPenjualanUi("SIDE-REJECT", "Reject", "Per Kilogram", "kg", 0, 2_000L),
+                            ProdukPenjualanUi("SIDE-BROKEN", "Broken", "Per Kilogram", "kg", 25, 5_000L)
+                        )
+
+                        produkSamping = if (sampingParsed.isNotEmpty()) sampingParsed else defaultSampingKatalog
                     }
                     is ApiResult.Error -> {
                         onPesan(res.message)

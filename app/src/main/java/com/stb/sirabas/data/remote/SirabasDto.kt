@@ -121,10 +121,13 @@ data class ProductDto(
     val kode: String,
     val nama: String,
     val jenis_produk: String? = null,
-    val kemasan: String,
-    val stok_tersedia: Int,
-    val harga_katalog: Long,
-    val gambar_path: String? = null
+    val kemasan: String = "Per Kilogram",
+    val stok_tersedia: Int = 0,
+    val stok_kg: Double? = null,
+    val stok_kg_tersedia: Double? = null,
+    val harga_katalog: Long = 0,
+    val gambar_path: String? = null,
+    val satuan: String? = null
 )
 
 data class SupplierDto(
