@@ -44,6 +44,7 @@ fun ProductionMainScreen(
     daftarPemasokObj: List<com.stb.sirabas.data.remote.SupplierDto> = emptyList(),
     onSimpanBahanBaku: ((BahanBakuUi) -> Unit)? = null,
     onSimpanBatch: ((BatchProduksiUi) -> Unit)? = null,
+    onScanBerhasil: ((String, String) -> Unit)? = null,
     usernamePanduan: String = "",
     halamanAkun: @Composable () -> Unit = {
         ProductionSectionScreen(
@@ -287,6 +288,7 @@ fun ProductionMainScreen(
                                 tabTerpilih = ProductionTab.PRODUKSI.name
                                 halamanProduksi = "bahan"
                             },
+                            onScanBerhasil = onScanBerhasil,
                             onPeriksaPengiriman = { pesanan ->
                                 pesananDiperiksa = pesanan
                             }

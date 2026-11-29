@@ -108,6 +108,10 @@ fun LaporanPenjualanScreen(
         daftarInvoice.mapNotNull { invoice ->
             val tanggal = runCatching {
                 formatPanjang.parse(invoice.tanggal)
+            }.getOrNull() ?: runCatching {
+                SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(invoice.tanggal.take(10))
+            }.getOrNull() ?: runCatching {
+                SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT).parse(invoice.tanggal)
             }.getOrNull()
 
             if (tanggal != null && !tanggal.before(mulai) && !tanggal.after(akhir)) {

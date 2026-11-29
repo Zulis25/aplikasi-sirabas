@@ -58,6 +58,7 @@ fun ProductionHomeScreen(
         },
     onBukaTugasLabel: () -> Unit = {},
     onBukaDraf: () -> Unit = {},
+    onScanBerhasil: ((String, String) -> Unit)? = null,
     onPeriksaPengiriman: (NotifikasiPesananProduksiUi) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -125,6 +126,7 @@ fun ProductionHomeScreen(
                             },
                         batchProduksi = batchProduksi,
                         hasilPindai = hasilPindai,
+                        onScanBerhasil = onScanBerhasil,
                         onPeriksaPengiriman = onPeriksaPengiriman
                     )
                 }

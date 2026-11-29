@@ -98,11 +98,11 @@ class ProduksiRepository(private val api: SirabasApi) {
         }
     }
 
-    suspend fun createProductionBatch(request: ProductionRequest): ApiResult<Unit> {
+    suspend fun createProductionBatch(request: ProductionRequest): ApiResult<Map<String, Any>> {
         return try {
             val response = api.createProductionBatch(request)
-            if (response.isSuccessful) {
-                ApiResult.Success(Unit)
+            if (response.isSuccessful && response.body() != null) {
+                ApiResult.Success(response.body()!!)
             } else {
                 val err = response.errorBody()?.string().orEmpty()
                 ApiResult.Error("Gagal mencatat produksi: $err", response.code())

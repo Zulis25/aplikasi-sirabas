@@ -82,7 +82,7 @@ data class SideOutputRequest(
 )
 
 data class ProductionRequest(
-    val kode_batch: String,
+    val kode_batch: String? = null,
     val tanggal: String,
     val nomor_penerimaan: String,
     val berat_input_kg: Double,

@@ -66,6 +66,7 @@ fun PersiapanDenganPemindai(
     daftarPesanan: List<NotifikasiPesananProduksiUi>,
     batchProduksi: List<BatchProduksiUi>,
     hasilPindai: MutableMap<String, KarungDipindaiUi>,
+    onScanBerhasil: ((nomorPesanan: String, kodeKarung: String) -> Unit)? = null,
     onPeriksaPengiriman: (NotifikasiPesananProduksiUi) -> Unit
 ) {
     val context = LocalContext.current
@@ -136,6 +137,7 @@ fun PersiapanDenganPemindai(
             kemasan = item.kemasan
         )
 
+        onScanBerhasil?.invoke(nomorPesanan, kode)
         beriPesan("$kode diterima · ${jumlah + 1} dari ${item.jumlahPesanan} karung.")
     }
 

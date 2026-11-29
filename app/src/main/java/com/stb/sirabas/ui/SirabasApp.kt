@@ -1065,6 +1065,19 @@ private fun DashboardProduksiSirabas(
             dataBahanBaku = daftarBahan,
             dataBatch = daftarBatch,
             daftarPemasokObj = daftarPemasokApi,
+            onScanBerhasil = { nomorPesanan, kodeKarung ->
+                scope.launch {
+                    when (val res = produksiRepository.scanOrderLabel(nomorPesanan, kodeKarung)) {
+                        is ApiResult.Success -> {
+                            onPesan("Karung $kodeKarung berhasil dipindai untuk pesanan $nomorPesanan di server.")
+                            loadData()
+                        }
+                        is ApiResult.Error -> {
+                            onPesan(parseApiErrorMessage(res.message))
+                        }
+                    }
+                }
+            },
             onSimpanBahanBaku = { b ->
                 scope.launch {
                     try {
@@ -1095,7 +1108,7 @@ private fun DashboardProduksiSirabas(
             onSimpanBatch = { batch ->
                 scope.launch {
                     val req = com.stb.sirabas.data.remote.ProductionRequest(
-                        kode_batch = batch.kode,
+                        kode_batch = null,
                         tanggal = batch.tanggal,
                         nomor_penerimaan = batch.kodeBahan,
                         berat_input_kg = batch.beratInput.toDouble(),
@@ -1119,7 +1132,8 @@ private fun DashboardProduksiSirabas(
                     )
                     when (val res = produksiRepository.createProductionBatch(req)) {
                         is ApiResult.Success -> {
-                            onPesan("Batch produksi ${batch.kode} tersimpan di server.")
+                            val serverKode = res.data["kode_batch"]?.toString() ?: batch.kode
+                            onPesan("Batch produksi $serverKode tersimpan di server.")
                             loadData()
                         }
                         is ApiResult.Error -> {
