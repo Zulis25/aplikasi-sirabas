@@ -42,6 +42,7 @@ fun ProductionMainScreen(
     dataBahanBaku: List<BahanBakuUi>? = null,
     dataBatch: List<BatchProduksiUi>? = null,
     daftarPemasokObj: List<com.stb.sirabas.data.remote.SupplierDto> = emptyList(),
+    daftarPelanggan: List<String> = emptyList(),
     onSimpanBahanBaku: ((BahanBakuUi) -> Unit)? = null,
     onSimpanBatch: ((BatchProduksiUi) -> Unit)? = null,
     onScanBerhasil: ((String, String) -> Unit)? = null,
@@ -498,6 +499,7 @@ fun ProductionMainScreen(
                                         Locale.ROOT
                                     ).format(Date()),
                                     pilihanProduk = pilihanProdukRetur,
+                                    daftarPelanggan = daftarPelanggan,
                                     onKembali = {
                                         halamanProduksi = "retur"
                                     },

@@ -23,6 +23,7 @@ fun FormProdukReturScreen(
     kodeRetur: String,
     tanggal: String,
     pilihanProduk: List<Pair<String, String>>,
+    daftarPelanggan: List<String> = emptyList(),
     onKembali: () -> Unit,
     onSimpan: (ProdukReturUi) -> Unit,
     isianAwal: ProdukReturUi? = null
@@ -46,6 +47,13 @@ fun FormProdukReturScreen(
         mutableStateOf(isianAwal?.alasan.orEmpty())
     }
     var menuTerbuka by remember { mutableStateOf(false) }
+    var pelangganDropdownOpen by remember { mutableStateOf(false) }
+
+    val pilihanPelanggan = remember(daftarPelanggan) {
+        (daftarPelanggan + listOf("MBG A", "MBG B", "Toko Sinar Jaya", "CV. Berkah Utama"))
+            .filter { it.isNotBlank() }
+            .distinct()
+    }
 
     val jumlah = jumlahTeks.toIntOrNull()
     val berat = beratTeks.trim().replace(',', '.').toBigDecimalOrNull()
@@ -82,13 +90,52 @@ fun FormProdukReturScreen(
             fontSize = 14.sp
         )
 
-        OutlinedTextField(
-            value = pelanggan,
-            onValueChange = { pelanggan = it },
-            label = { Text("Nama pelanggan") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = pelanggan,
+                onValueChange = { pelanggan = it },
+                label = { Text("Nama pelanggan") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = {
+                    IconButton(onClick = { pelangganDropdownOpen = true }) {
+                        Text("▾", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AccessColors.Green)
+                    }
+                }
+            )
+
+            DropdownMenu(
+                expanded = pelangganDropdownOpen,
+                onDismissRequest = { pelangganDropdownOpen = false },
+                modifier = Modifier.fillMaxWidth(0.85f)
+            ) {
+                if (pilihanPelanggan.isEmpty()) {
+                    DropdownMenuItem(
+                        text = { Text("Belum ada pelanggan tersimpan") },
+                        onClick = {},
+                        enabled = false
+                    )
+                } else {
+                    pilihanPelanggan.forEach { nama ->
+                        DropdownMenuItem(
+                            text = { Text(nama, fontWeight = FontWeight.Bold) },
+                            onClick = {
+                                pelanggan = nama
+                                pelangganDropdownOpen = false
+                            }
+                        )
+                    }
+                }
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text("+ Pelanggan Baru (Lainnya...)", fontWeight = FontWeight.Bold, color = AccessColors.Green) },
+                    onClick = {
+                        pelanggan = ""
+                        pelangganDropdownOpen = false
+                    }
+                )
+            }
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(

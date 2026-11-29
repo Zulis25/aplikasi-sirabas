@@ -907,6 +907,7 @@ private fun DashboardProduksiSirabas(
     var pesananProduksi by remember { mutableStateOf<List<ProductionOrderUi>>(emptyList()) }
     var katalogProduk by remember { mutableStateOf<List<com.stb.sirabas.data.remote.ProductDto>>(emptyList()) }
     var daftarPemasokApi by remember { mutableStateOf<List<com.stb.sirabas.data.remote.SupplierDto>>(emptyList()) }
+    var daftarPelangganState by remember { mutableStateOf<List<String>>(emptyList()) }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -918,6 +919,13 @@ private fun DashboardProduksiSirabas(
                     daftarPemasokApi = resSupp.data.orEmpty()
                 }
                 is ApiResult.Error -> {}
+            }
+
+            when (val resCust = penjualanRepository.getCustomers()) {
+                is ApiResult.Success -> {
+                    daftarPelangganState = resCust.data.orEmpty().map { it.nama_pelanggan }.filter { it.isNotBlank() }.distinct()
+                }
+                else -> {}
             }
 
             when (val resProd = penjualanRepository.getProducts()) {
@@ -1065,6 +1073,7 @@ private fun DashboardProduksiSirabas(
             dataBahanBaku = daftarBahan,
             dataBatch = daftarBatch,
             daftarPemasokObj = daftarPemasokApi,
+            daftarPelanggan = daftarPelangganState,
             onScanBerhasil = { nomorPesanan, kodeKarung ->
                 scope.launch {
                     when (val res = produksiRepository.scanOrderLabel(nomorPesanan, kodeKarung)) {
