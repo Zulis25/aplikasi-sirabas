@@ -65,7 +65,7 @@ fun BerandaPenjualanScreen(
     hasilProduksi: List<ProdukPenjualanUi>,
     hasilSamping: List<ProdukPenjualanUi>,
     keranjang: List<ItemPesananUi>,
-    onTambah: (ProdukPenjualanUi, Int?, Double?, Long) -> Unit,
+    onTambah: (ProdukPenjualanUi, Int, Long) -> Unit,
     onCheckout: () -> Unit
 ) {
     var kategori by rememberSaveable { mutableStateOf(SEMUA) }
@@ -209,7 +209,7 @@ fun BerandaPenjualanScreen(
 private fun KartuProdukKatalog(
     produk: ProdukPenjualanUi,
     keranjang: List<ItemPesananUi>,
-    onTambah: (ProdukPenjualanUi, Int?, Double?, Long) -> Unit
+    onTambah: (ProdukPenjualanUi, Int, Long) -> Unit
 ) {
     val produkDenganFoto = produk.copy(
         fotoRes = produk.fotoRes ?: fotoProdukBeranda(produk.kode)
@@ -217,8 +217,8 @@ private fun KartuProdukKatalog(
 
     KartuProdukPenjualan(
         produk = produkDenganFoto,
-        onTambah = { prod, jmlInt, jmlKg, harga ->
-            onTambah(prod, jmlInt, jmlKg, harga)
+        onTambah = { prod, jumlah, harga ->
+            onTambah(prod, jumlah, harga)
         }
     )
 }
@@ -328,7 +328,7 @@ private fun BerandaPenjualanPreview() {
                 )
             ),
             keranjang = emptyList(),
-            onTambah = { _, _, _, _ -> },
+            onTambah = { _, _, _ -> },
             onCheckout = {}
         )
     }

@@ -125,6 +125,9 @@ data class ProductDto(
     val stok_tersedia: Int? = 0,
     val stok_kg: Double? = null,
     val stok_kg_tersedia: Double? = null,
+    val stok_kg_belum_dikemas: Double? = null,
+    val stok_kg_belum_dikemas_tersedia: Double? = null,
+    val ukuran_kemasan_kg: Double? = null,
     val harga_katalog: Long = 0,
     val gambar_path: String? = null,
     val satuan: String? = null

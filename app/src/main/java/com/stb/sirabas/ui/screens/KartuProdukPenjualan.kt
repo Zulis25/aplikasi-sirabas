@@ -68,8 +68,7 @@ fun KartuProdukPenjualan(
     produk: ProdukPenjualanUi,
     onTambah: (
         produk: ProdukPenjualanUi,
-        jumlahInt: Int?,
-        jumlahKg: Double?,
+        jumlah: Int,
         hargaSatuan: Long
     ) -> Unit,
     modifier: Modifier = Modifier
@@ -87,32 +86,14 @@ fun KartuProdukPenjualan(
         mutableStateOf(1)
     }
 
-    var jumlahKgTeks by rememberSaveable(produk.kode) {
-        mutableStateOf("1")
-    }
-
+    val stok = produk.stokTersedia.coerceAtLeast(0)
+    val jumlah = if (stok == 0) 0 else jumlahPilihan.coerceIn(1, stok)
     val harga = hargaTeks.toLongOrNull()
     val hargaValid = harga != null && harga > 0L
+    val bisaDitambah = hargaValid && stok > 0 && jumlah in 1..stok
 
-    val kgAngka = jumlahKgTeks.trim().replace(',', '.').toDoubleOrNull()
-    val kgValid = kgAngka != null && kgAngka > 0.0 && kgAngka <= produk.stokKgValid
-
-    val stokKemasan = produk.stokKemasanValid
-    val jumlahKemasan = if (stokKemasan == 0) 0 else jumlahPilihan.coerceIn(1, stokKemasan)
-    val kemasanValid = stokKemasan > 0 && jumlahKemasan in 1..stokKemasan
-
-    val bisaDitambah = if (produk.isHasilSamping) {
-        hargaValid && produk.adaStok && kgValid
-    } else {
-        hargaValid && produk.adaStok && kemasanValid
-    }
-
-    val subtotal = if (bisaDitambah && harga != null) {
-        if (produk.isHasilSamping && kgAngka != null) {
-            BigDecimal.valueOf(harga) * BigDecimal.valueOf(kgAngka)
-        } else {
-            BigDecimal.valueOf(harga) * BigDecimal.valueOf(jumlahKemasan.toLong())
-        }
+    val subtotal = if (harga != null && harga > 0L && jumlah > 0) {
+        BigDecimal.valueOf(harga) * BigDecimal.valueOf(jumlah.toLong())
     } else {
         null
     }
@@ -245,62 +226,39 @@ fun KartuProdukPenjualan(
                 shape = RoundedCornerShape(12.dp)
             )
 
-            if (produk.isHasilSamping) {
-                OutlinedTextField(
-                    value = jumlahKgTeks,
-                    onValueChange = { jumlahKgTeks = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Jumlah pesanan (kg)") },
-                    supportingText = {
-                        if (produk.stokKgValid > 0.0) {
-                            Text("Maksimal ${produk.stokKgValid} kg sesuai stok tersedia.")
-                        } else {
-                            Text("Stok habis.")
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal
-                    ),
-                    singleLine = true,
-                    enabled = produk.adaStok,
-                    isError = produk.adaStok && !kgValid,
-                    shape = RoundedCornerShape(12.dp)
-                )
-            } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Jumlah (karung)", fontWeight = FontWeight.SemiBold)
+
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Jumlah", fontWeight = FontWeight.SemiBold)
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    OutlinedButton(
+                        onClick = { jumlahPilihan = (jumlah - 1).coerceAtLeast(1) },
+                        enabled = jumlah > 1,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.semantics {
+                            contentDescription = "Kurangi jumlah pesanan"
+                        }
                     ) {
-                        OutlinedButton(
-                            onClick = { jumlahPilihan = (jumlahKemasan - 1).coerceAtLeast(1) },
-                            enabled = jumlahKemasan > 1,
-                            contentPadding = PaddingValues(horizontal = 12.dp),
-                            modifier = Modifier.semantics {
-                                contentDescription = "Kurangi jumlah pesanan"
-                            }
-                        ) {
-                            Text("−")
-                        }
+                        Text("−")
+                    }
 
-                        Text("$jumlahKemasan ${produk.satuanJual}")
+                    Text("$jumlah karung")
 
-                        OutlinedButton(
-                            onClick = { jumlahPilihan = (jumlahKemasan + 1).coerceAtMost(produk.stokKemasanValid) },
-                            enabled = jumlahKemasan < produk.stokKemasanValid,
-                            contentPadding = PaddingValues(horizontal = 12.dp),
-                            modifier = Modifier.semantics {
-                                contentDescription = "Tambah jumlah pesanan"
-                            }
-                        ) {
-                            Text("+")
+                    OutlinedButton(
+                        onClick = { jumlahPilihan = (jumlah + 1).coerceAtMost(stok) },
+                        enabled = jumlah < stok,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.semantics {
+                            contentDescription = "Tambah jumlah pesanan"
                         }
+                    ) {
+                        Text("+")
                     }
                 }
             }
@@ -328,11 +286,7 @@ fun KartuProdukPenjualan(
                 Button(
                     onClick = {
                         if (bisaDitambah && harga != null) {
-                            if (produk.isHasilSamping && kgAngka != null) {
-                                onTambah(produk, null, kgAngka, harga)
-                            } else {
-                                onTambah(produk, jumlahKemasan, null, harga)
-                            }
+                            onTambah(produk, jumlah, harga)
                         }
                     },
                     enabled = bisaDitambah,
@@ -375,7 +329,7 @@ private fun KartuProdukPenjualanPreview() {
                     hargaKatalog = 350_000L,
                     fotoRes = R.drawable.premium_25kg_hijau
                 ),
-                onTambah = { _, _, _, _ -> }
+                onTambah = { _, _, _ -> }
             )
         }
     }

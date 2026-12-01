@@ -68,32 +68,18 @@ fun AlurPenjualanScreen(
         hasilSamping = hasilSamping,
         keranjang = keranjang.toList(),
 
-        onTambah = { produk, jumlahInt, jumlahKg, harga ->
-            if (harga > 0L) {
-                if (produk.isHasilSamping && jumlahKg != null && jumlahKg > 0.0) {
-                    val indeks = keranjang.indexOfFirst { item ->
-                        item.produk.kode == produk.kode && item.hargaSatuan == harga
-                    }
-                    if (indeks >= 0) {
-                        val itemLama = keranjang[indeks]
-                        keranjang[indeks] = itemLama.copy(
-                            jumlahKg = (itemLama.jumlahKg ?: 0.0) + jumlahKg
-                        )
-                    } else {
-                        keranjang.add(ItemPesananUi(produk = produk, jumlah = 0, jumlahKg = jumlahKg, hargaSatuan = harga))
-                    }
-                } else if (!produk.isHasilSamping && jumlahInt != null && jumlahInt > 0) {
-                    val indeks = keranjang.indexOfFirst { item ->
-                        item.produk.kode == produk.kode && item.hargaSatuan == harga
-                    }
-                    if (indeks >= 0) {
-                        val itemLama = keranjang[indeks]
-                        keranjang[indeks] = itemLama.copy(
-                            jumlah = itemLama.jumlah + jumlahInt
-                        )
-                    } else {
-                        keranjang.add(ItemPesananUi(produk = produk, jumlah = jumlahInt, jumlahKg = 0.0, hargaSatuan = harga))
-                    }
+        onTambah = { produk, jumlah, harga ->
+            if (jumlah > 0 && harga > 0L) {
+                val indeks = keranjang.indexOfFirst { item ->
+                    item.produk.kode == produk.kode && item.hargaSatuan == harga
+                }
+                if (indeks >= 0) {
+                    val itemLama = keranjang[indeks]
+                    keranjang[indeks] = itemLama.copy(
+                        jumlah = itemLama.jumlah + jumlah
+                    )
+                } else {
+                    keranjang.add(ItemPesananUi(produk = produk, jumlah = jumlah, hargaSatuan = harga))
                 }
             }
         },
@@ -199,32 +185,18 @@ fun AlurPenjualanScreen(
         hasilSamping = hasilSamping,
         keranjang = keranjang.toList(),
 
-        onTambah = { produk, jumlahInt, jumlahKg, harga ->
-            if (harga > 0L) {
-                if (produk.isHasilSamping && jumlahKg != null && jumlahKg > 0.0) {
-                    val indeks = keranjang.indexOfFirst { item ->
-                        item.produk.kode == produk.kode && item.hargaSatuan == harga
-                    }
-                    if (indeks >= 0) {
-                        val itemLama = keranjang[indeks]
-                        keranjang[indeks] = itemLama.copy(
-                            jumlahKg = (itemLama.jumlahKg ?: 0.0) + jumlahKg
-                        )
-                    } else {
-                        keranjang.add(ItemPesananUi(produk = produk, jumlah = 0, jumlahKg = jumlahKg, hargaSatuan = harga))
-                    }
-                } else if (!produk.isHasilSamping && jumlahInt != null && jumlahInt > 0) {
-                    val indeks = keranjang.indexOfFirst { item ->
-                        item.produk.kode == produk.kode && item.hargaSatuan == harga
-                    }
-                    if (indeks >= 0) {
-                        val itemLama = keranjang[indeks]
-                        keranjang[indeks] = itemLama.copy(
-                            jumlah = itemLama.jumlah + jumlahInt
-                        )
-                    } else {
-                        keranjang.add(ItemPesananUi(produk = produk, jumlah = jumlahInt, jumlahKg = 0.0, hargaSatuan = harga))
-                    }
+        onTambah = { produk, jumlah, harga ->
+            if (jumlah > 0 && harga > 0L) {
+                val indeks = keranjang.indexOfFirst { item ->
+                    item.produk.kode == produk.kode && item.hargaSatuan == harga
+                }
+                if (indeks >= 0) {
+                    val itemLama = keranjang[indeks]
+                    keranjang[indeks] = itemLama.copy(
+                        jumlah = itemLama.jumlah + jumlah
+                    )
+                } else {
+                    keranjang.add(ItemPesananUi(produk = produk, jumlah = jumlah, hargaSatuan = harga))
                 }
             }
         },
