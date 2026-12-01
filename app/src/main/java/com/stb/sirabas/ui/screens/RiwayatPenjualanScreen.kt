@@ -436,7 +436,7 @@ private fun RiwayatPenjualanPreview() {
                 nomor = "INV/2026/002",
                 tanggal = "18 November 2026",
                 pelanggan = "MBG B",
-                daftarItem = listOf(ItemPesananUi(contohProduk, 1, 75_000L)),
+                daftarItem = listOf(ItemPesananUi(produk = contohProduk, jumlah = 1, hargaSatuan = 75_000L)),
                 jumlahDibayar = 50_000L,
                 metodePembayaran = "Cash"
             )

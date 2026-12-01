@@ -391,7 +391,7 @@ private fun LaporanPenjualanPreview() {
             nomor = "INV/2026/002",
             tanggal = "11 November 2026",
             pelanggan = "MBG B",
-            daftarItem = listOf(ItemPesananUi(beras, 2, 350_000L)),
+            daftarItem = listOf(ItemPesananUi(produk = beras, jumlah = 2, hargaSatuan = 350_000L)),
             jumlahDibayar = 200_000L,
             metodePembayaran = "Cash"
         ),
@@ -399,7 +399,7 @@ private fun LaporanPenjualanPreview() {
             nomor = "INV/2026/001",
             tanggal = "10 November 2026",
             pelanggan = "MBG A",
-            daftarItem = listOf(ItemPesananUi(beras, 3, 350_000L)),
+            daftarItem = listOf(ItemPesananUi(produk = beras, jumlah = 3, hargaSatuan = 350_000L)),
             jumlahDibayar = 1_050_000L,
             metodePembayaran = "Transfer Bank"
         )

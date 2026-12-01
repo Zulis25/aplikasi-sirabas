@@ -160,7 +160,7 @@ private fun buatHtmlInvoice(
         <tr>
             <td>
                 <strong>${teks(produk.nama)}</strong><br>
-                <small>${teks(produk.kemasan)}</small>
+                <small>${teks(produk.kemasan.orEmpty())}</small>
             </td>
             <td>${item.jumlah} ${teks(produk.satuanJual)}</td>
             <td class="angka">${rupiah(hargaSatuan)}</td>

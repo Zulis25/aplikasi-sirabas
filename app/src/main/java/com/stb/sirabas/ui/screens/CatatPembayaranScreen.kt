@@ -306,7 +306,7 @@ private fun ContohCatatPembayaran(nominal: String) {
         nomor = "INV/2026/002",
         tanggal = "11 November 2026",
         pelanggan = "MBG B",
-        daftarItem = listOf(ItemPesananUi(produk, 2, 350_000L)),
+        daftarItem = listOf(ItemPesananUi(produk = produk, jumlah = 2, hargaSatuan = 350_000L)),
         jumlahDibayar = 200_000L,
         metodePembayaran = "Cash"
     )

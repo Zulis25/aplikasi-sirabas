@@ -32,9 +32,17 @@ data class PenjualanHarianUi(
 
 data class ItemPesananUi(
     val produk: ProdukPenjualanUi,
-    val jumlah: Int,
-    val hargaSatuan: Long
-)
+    val jumlah: Int = 0,
+    val jumlahKg: Double = 0.0,
+    val hargaSatuan: Long = 0L
+) {
+    val subtotal: java.math.BigDecimal
+        get() = if (produk.isHasilSamping) {
+            java.math.BigDecimal.valueOf(hargaSatuan) * java.math.BigDecimal.valueOf(jumlahKg)
+        } else {
+            java.math.BigDecimal.valueOf(hargaSatuan) * java.math.BigDecimal.valueOf(jumlah.toLong())
+        }
+}
 
 private const val SEMUA = "Semua"
 private const val PRODUKSI = "Hasil produksi"
@@ -57,7 +65,7 @@ fun BerandaPenjualanScreen(
     hasilProduksi: List<ProdukPenjualanUi>,
     hasilSamping: List<ProdukPenjualanUi>,
     keranjang: List<ItemPesananUi>,
-    onTambah: (ProdukPenjualanUi, Int, Long) -> Unit,
+    onTambah: (ProdukPenjualanUi, Int?, Double?, Long) -> Unit,
     onCheckout: () -> Unit
 ) {
     var kategori by rememberSaveable { mutableStateOf(SEMUA) }
@@ -160,8 +168,7 @@ fun BerandaPenjualanScreen(
 
             if (keranjang.isNotEmpty()) {
                 val total = keranjang.fold(BigDecimal.ZERO) { subtotal, item ->
-                    subtotal + item.hargaSatuan.toBigDecimal() *
-                            item.jumlah.toBigDecimal()
+                    subtotal + item.subtotal
                 }
                 val jumlahJenis = keranjang.distinctBy { it.produk.kode }.size
 
@@ -202,27 +209,16 @@ fun BerandaPenjualanScreen(
 private fun KartuProdukKatalog(
     produk: ProdukPenjualanUi,
     keranjang: List<ItemPesananUi>,
-    onTambah: (ProdukPenjualanUi, Int, Long) -> Unit
+    onTambah: (ProdukPenjualanUi, Int?, Double?, Long) -> Unit
 ) {
-    val jumlahDiKeranjang = keranjang
-        .filter { it.produk.kode == produk.kode }
-        .sumOf { it.jumlah }
-
-    val sisa = (produk.stokTersedia - jumlahDiKeranjang).coerceAtLeast(0)
     val produkDenganFoto = produk.copy(
-        fotoRes = if (produk.kode.startsWith("SAMPING-")) {
-            R.drawable.beras_50kg
-        } else {
-            produk.fotoRes ?: fotoProdukBeranda(produk.kode)
-        }
+        fotoRes = produk.fotoRes ?: fotoProdukBeranda(produk.kode)
     )
 
     KartuProdukPenjualan(
-        produk = produkDenganFoto.copy(stokTersedia = sisa),
-        onTambah = { _, jumlah, harga ->
-            if (jumlah in 1..sisa && harga > 0L) {
-                onTambah(produkDenganFoto, jumlah, harga)
-            }
+        produk = produkDenganFoto,
+        onTambah = { prod, jmlInt, jmlKg, harga ->
+            onTambah(prod, jmlInt, jmlKg, harga)
         }
     )
 }
@@ -321,18 +317,18 @@ private fun BerandaPenjualanPreview() {
             ),
             hasilProduksi = listOf(
                 ProdukPenjualanUi(
-                    "PREMIUM-5", "Beras Premium", "5 kg",
-                    "karung", 20, 75_000L
+                    kode = "PREMIUM-5", nama = "Beras Premium", kemasan = "5 kg",
+                    satuanJual = "karung", jenisProduk = "premium", stokTersedia = 20, hargaKatalog = 75_000L
                 )
             ),
             hasilSamping = listOf(
                 ProdukPenjualanUi(
-                    "SAMPING-REJECT", "Reject", "Curah",
-                    "kg", 50, 3_000L
+                    kode = "SAMPING-REJECT", nama = "Reject", kemasan = "Curah",
+                    satuanJual = "kg", jenisProduk = "hasil_samping", stokKg = 50.0, hargaKatalog = 3_000L
                 )
             ),
             keranjang = emptyList(),
-            onTambah = { _, _, _ -> },
+            onTambah = { _, _, _, _ -> },
             onCheckout = {}
         )
     }

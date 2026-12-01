@@ -121,8 +121,8 @@ data class ProductDto(
     val kode: String,
     val nama: String,
     val jenis_produk: String? = null,
-    val kemasan: String = "Per Kilogram",
-    val stok_tersedia: Int = 0,
+    val kemasan: String? = null,
+    val stok_tersedia: Int? = 0,
     val stok_kg: Double? = null,
     val stok_kg_tersedia: Double? = null,
     val harga_katalog: Long = 0,
@@ -143,7 +143,8 @@ data class CustomerDto(
 
 data class InvoiceItemRequest(
     val kode_produk: String,
-    val jumlah: Int,
+    val jumlah: Int? = null,
+    val jumlah_kg: Double? = null,
     val harga: Long? = null
 )
 
@@ -164,17 +165,24 @@ data class ProductionOrderDto(
     val dibuat_oleh_penjualan: String? = null,
     val kode_produk: String? = null,
     val nama_produk: String? = null,
+    val jenis_produk: String? = null,
     val kemasan: String? = null,
-    val jumlah_diminta: Int = 0,
-    val jumlah_dipenuhi: Int = 0,
-    val jumlah_sisa: Int = 0
+    val jumlah_diminta: Int? = 0,
+    val jumlah_dipenuhi: Int? = 0,
+    val jumlah_sisa: Int? = 0,
+    val jumlah_kg_diminta: Double? = null,
+    val jumlah_kg_dipenuhi: Double? = null,
+    val jumlah_kg_sisa: Double? = null,
+    val satuan: String? = null
 )
 
 data class InvoiceItemDto(
     val kode_produk: String? = null,
     val nama_produk: String? = null,
+    val jenis_produk: String? = null,
     val kemasan: String? = null,
-    val jumlah: Int = 0,
+    val jumlah: Int? = null,
+    val jumlah_kg: Double? = null,
     val harga_satuan: Long? = null,
     val harga: Long? = null,
     val subtotal: Long? = null
