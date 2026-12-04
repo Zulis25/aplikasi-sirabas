@@ -1183,20 +1183,33 @@ private fun cariKodeProdukKatalog(
     val cleanNama = nama.trim()
     val cleanKemasan = kemasan.trim().lowercase()
 
-    val matched = katalog.firstOrNull { p ->
+    val exactMatch = katalog.firstOrNull { p ->
         p.nama.contains(cleanNama, ignoreCase = true) &&
-                (cleanKemasan.isEmpty() || p.kemasan.orEmpty().contains(cleanKemasan.substringBefore(" "), ignoreCase = true))
+                p.kemasan.orEmpty().trim().lowercase() == cleanKemasan
     }
-    if (matched != null) return matched.kode
+    if (exactMatch != null) return exactMatch.kode
+
+    val variantMatch = katalog.firstOrNull { p ->
+        p.nama.contains(cleanNama, ignoreCase = true) &&
+                (
+                    (cleanKemasan.contains("hijau") && p.kemasan.orEmpty().lowercase().contains("hijau")) ||
+                    (cleanKemasan.contains("biru") && p.kemasan.orEmpty().lowercase().contains("biru")) ||
+                    p.kemasan.orEmpty().contains(cleanKemasan, ignoreCase = true)
+                )
+    }
+    if (variantMatch != null) return variantMatch.kode
+
+    val fallback = katalog.firstOrNull { p -> p.nama.contains(cleanNama, ignoreCase = true) }
+    if (fallback != null) return fallback.kode
 
     return when {
-        cleanNama.contains("PREMIUM", ignoreCase = true) && cleanKemasan.contains("5") && !cleanKemasan.contains("25") -> "PREMIUM-5"
-        cleanNama.contains("PREMIUM", ignoreCase = true) && cleanKemasan.contains("10") -> "PREMIUM-10"
-        cleanNama.contains("PREMIUM", ignoreCase = true) && cleanKemasan.contains("hijau") -> "PREMIUM-25-HIJAU"
-        cleanNama.contains("PREMIUM", ignoreCase = true) && cleanKemasan.contains("biru") -> "PREMIUM-25-BIRU"
-        cleanNama.contains("MEDIUM", ignoreCase = true) -> "MEDIUM-25"
-        cleanNama.contains("BERAS", ignoreCase = true) && cleanKemasan.contains("50") -> "BERAS-50"
-        else -> cleanNama.uppercase().replace(" ", "-")
+        cleanNama.contains("PREMIUM", ignoreCase = true) && cleanKemasan.contains("hijau") -> "PREMIUM-25KG-HIJAU"
+        cleanNama.contains("PREMIUM", ignoreCase = true) && cleanKemasan.contains("biru") -> "PREMIUM-25KG-BIRU"
+        cleanNama.contains("PREMIUM", ignoreCase = true) && cleanKemasan.contains("5") -> "PREMIUM-5KG"
+        cleanNama.contains("PREMIUM", ignoreCase = true) && cleanKemasan.contains("10") -> "PREMIUM-10KG"
+        cleanNama.contains("MEDIUM", ignoreCase = true) -> "MEDIUM-25KG"
+        cleanNama.contains("BERAS", ignoreCase = true) -> "BERAS-50KG"
+        else -> cleanNama.uppercase().replace(" ", "-") + "-25KG"
     }
 }
 
@@ -1210,14 +1223,12 @@ private fun uraiKodeProduk(
         return matched.nama to (matched.kemasan ?: "25 kg")
     }
     return when {
-        cleanKode.contains("PREMIUM-25-HIJAU") -> "Beras Premium" to "25 kg hijau"
-        cleanKode.contains("PREMIUM-25-BIRU") -> "Beras Premium" to "25 kg biru"
+        cleanKode.contains("HIJAU") -> "Beras Premium" to "25 kg hijau"
+        cleanKode.contains("BIRU") -> "Beras Premium" to "25 kg biru"
         cleanKode.contains("PREMIUM-5") -> "Beras Premium" to "5 kg"
         cleanKode.contains("PREMIUM-10") -> "Beras Premium" to "10 kg"
-        cleanKode.contains("MEDIUM-25") -> "Beras Medium" to "25 kg"
-        cleanKode.contains("BERAS-50") -> "Beras" to "50 kg"
-        cleanKode.contains("PREMIUM") -> "Beras Premium" to "25 kg"
         cleanKode.contains("MEDIUM") -> "Beras Medium" to "25 kg"
+        cleanKode.contains("BERAS-50") -> "Beras" to "50 kg"
         else -> cleanKode to "25 kg"
     }
 }
