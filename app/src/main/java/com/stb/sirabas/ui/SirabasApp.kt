@@ -1057,16 +1057,16 @@ private fun DashboardProduksiSirabas(
             daftarPemasokObj = daftarPemasokApi,
             daftarPelanggan = daftarPelangganState,
             onScanBerhasil = { nomorPesanan, kodeKarung ->
-                scope.launch {
-                    when (val res = produksiRepository.scanOrderLabel(nomorPesanan, kodeKarung)) {
-                        is ApiResult.Success -> {
-                            com.stb.sirabas.util.SoundUtils.playSound(konteksSesi, "sirabas_scan_berhasil")
-                            onPesan("Karung $kodeKarung berhasil dipindai untuk pesanan $nomorPesanan di server.")
-                            loadData()
-                        }
-                        is ApiResult.Error -> {
-                            onPesan(parseApiErrorMessage(res.message))
-                        }
+                when (val res = produksiRepository.scanOrderLabel(nomorPesanan, kodeKarung)) {
+                    is ApiResult.Success -> {
+                        com.stb.sirabas.util.SoundUtils.playSound(konteksSesi, "sirabas_scan_berhasil")
+                        onPesan("Karung $kodeKarung berhasil dipindai untuk pesanan $nomorPesanan di server.")
+                        loadData()
+                        true
+                    }
+                    is ApiResult.Error -> {
+                        onPesan(parseApiErrorMessage(res.message))
+                        false
                     }
                 }
             },

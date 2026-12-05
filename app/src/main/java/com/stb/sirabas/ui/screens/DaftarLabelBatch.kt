@@ -113,30 +113,30 @@ fun DaftarLabelBatch(batch: BatchProduksiUi) {
                     item {
                         HorizontalDivider()
 
-                        // Nomor baris produk membedakan dua kemasan dalam satu batch.
-                        val baris = (indeksProduk + 1).toString().padStart(2, '0')
-                        val urutan = nomor.toString().padStart(3, '0')
-                        val kodeKarung = "${batch.kode}-P$baris-K$urutan"
+                        val kodeKarung = kodeKarungApi(batch, indeksProduk, nomor)
+                        if (kodeKarung == null) {
+                            Text("Kode QR untuk karung ini tidak tersedia.")
+                        } else {
+                            Column(
+                                modifier = Modifier.padding(top = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text("Karung $nomor dari $jumlahKarung")
+                                Text(
+                                    text = kodeKarung,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
 
-                        Column(
-                            modifier = Modifier.padding(top = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text("Karung $nomor dari $jumlahKarung")
-                            Text(
-                                text = kodeKarung,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            QrDanCetakLabelKarung(
-                                kodeKarung = kodeKarung,
-                                kodeBatch = batch.kode,
-                                kodeLot = batch.kodeBahan,
-                                tanggal = batch.tanggal,
-                                namaProduk = produk.namaProduk,
-                                kemasan = produk.kemasan
-                            )
+                                QrDanCetakLabelKarung(
+                                    kodeKarung = kodeKarung,
+                                    kodeBatch = batch.kode,
+                                    kodeLot = batch.kodeBahan,
+                                    tanggal = batch.tanggal,
+                                    namaProduk = produk.namaProduk,
+                                    kemasan = produk.kemasan
+                                )
+                            }
                         }
                     }
 

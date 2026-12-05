@@ -46,7 +46,7 @@ fun ProductionMainScreen(
     daftarPelanggan: List<String> = emptyList(),
     onSimpanBahanBaku: ((BahanBakuUi) -> Unit)? = null,
     onSimpanBatch: ((BatchProduksiUi) -> Unit)? = null,
-    onScanBerhasil: ((String, String) -> Unit)? = null,
+    onScanBerhasil: (suspend (String, String) -> Boolean)? = null,
     usernamePanduan: String = "",
     halamanAkun: @Composable () -> Unit = {
         ProductionSectionScreen(
@@ -115,19 +115,14 @@ fun ProductionMainScreen(
                 if (nomor !in pengirimanTercatat &&
                     kode.none { it in kodeSudahKeluar }
                 ) {
-                    scope.launch {
-                        for (kodeKarung in kode) {
-                            onScanBerhasil?.invoke(nomor, kodeKarung)
-                        }
-                        pengirimanTercatat[nomor] = PengirimanKarungUi(
-                            nomorPesanan = nomor,
-                            pelanggan = pesanan.pelanggan,
-                            tanggalKeluar = tanggalKeluarHariIni(),
-                            kodeKarung = kode
-                        )
-                        pesanPengiriman = "$nomor · ${kode.size} karung dikonfirmasi dan stok dikurangi di database server."
-                        pesananDiperiksa = null
-                    }
+                    pengirimanTercatat[nomor] = PengirimanKarungUi(
+                        nomorPesanan = nomor,
+                        pelanggan = pesanan.pelanggan,
+                        tanggalKeluar = tanggalKeluarHariIni(),
+                        kodeKarung = kode
+                    )
+                    pesanPengiriman = "$nomor · ${kode.size} karung dikonfirmasi. Stok diperbarui server saat QR berhasil dipindai."
+                    pesananDiperiksa = null
                 } else {
                     pesananDiperiksa = null
                 }

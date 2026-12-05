@@ -154,9 +154,11 @@ private suspend fun tulisPdfLabelBatch(
                 coroutineContext.ensureActive()
                 nomorHalaman++
 
-                val baris = produk.nomorProduk.toString().padStart(2, '0')
-                val urutan = nomorKarung.toString().padStart(3, '0')
-                val kode = "${batch.kode}-P$baris-K$urutan"
+                val kode = kodeKarungApi(
+                    batch,
+                    produk.nomorProduk - 1,
+                    nomorKarung
+                ) ?: error("Kode QR untuk karung $nomorKarung tidak tersedia.")
 
                 val info = PdfDocument.PageInfo.Builder(
                     ukuranHalaman, ukuranHalaman, nomorHalaman

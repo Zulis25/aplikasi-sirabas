@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import kotlinx.coroutines.launch
 import java.math.BigInteger
 import java.util.Locale
 
@@ -13,12 +14,6 @@ data class KarungDipindaiUi(
     val nomorPesanan: String,
     val namaProduk: String,
     val kemasan: String
-)
-
-private val polaKodeKarung = Regex("""(.+)-P([0-9]+)-K([0-9]+)""")
-private val polaBeratKarung = Regex(
-    """^(\d+(?:[.,]\d+)?)\s*kg\b""",
-    RegexOption.IGNORE_CASE
 )
 
 private fun namaUntukPindai(nama: String): String =
@@ -33,32 +28,23 @@ private fun samaProduk(
     namaUntukPindai(namaPertama) == namaUntukPindai(namaKedua) &&
             kemasanPertama.trim().equals(kemasanKedua.trim(), ignoreCase = true)
 
-private fun cariProdukDariQr(
+private data class LabelKarungServer(
+    val kode: String,
+    val produk: HasilUtamaProduksiUi
+)
+
+private fun labelServerDariQr(
     kode: String,
     batchProduksi: List<BatchProduksiUi>
-): HasilUtamaProduksiUi? {
-    val cleanKode = kode.trim()
-
-    // 1. Format dari Server API: {kodeBatch}-K{nomorKarung} (misal: PR/002-K0001)
-    val matchApi = Regex("""^(.+)-K(\d+)$""").matchEntire(cleanKode)
-    if (matchApi != null) {
-        val (kodeBatch, _) = matchApi.destructured
-        val batch = batchProduksi.firstOrNull { it.kode == kodeBatch }
-        if (batch != null) {
-            return batch.rincian.hasilUtama.firstOrNull()
-        }
-    }
-
-    // 2. Format Lokal: {kodeBatch}-P{nomorProduk}-K{nomorKarung}
-    val matchLegacy = Regex("""^(.+)-P(\d+)-K(\d+)$""").matchEntire(cleanKode)
-    if (matchLegacy != null) {
-        val (kodeBatch, teksProduk, _) = matchLegacy.destructured
-        val nomorProduk = teksProduk.toIntOrNull() ?: return null
-        val batch = batchProduksi.firstOrNull { it.kode == kodeBatch } ?: return null
-        return batch.rincian.hasilUtama.getOrNull(nomorProduk - 1)
-    }
-
-    return null
+): LabelKarungServer? {
+    val kodeApi = kodeKarungApiDariQr(kode, batchProduksi) ?: return null
+    val matchApi = Regex("""^(.+)-K(\d+)$""").matchEntire(kodeApi) ?: return null
+    val (kodeBatch, teksNomor) = matchApi.destructured
+    val batch = batchProduksi.firstOrNull { it.kode == kodeBatch } ?: return null
+    val nomor = teksNomor.toBigIntegerOrNull() ?: return null
+    val indeksProduk = indeksProdukUntukNomorKarung(batch, nomor) ?: return null
+    val produk = batch.rincian.hasilUtama.getOrNull(indeksProduk) ?: return null
+    return LabelKarungServer(kodeApi, produk)
 }
 
 @Composable
@@ -66,10 +52,11 @@ fun PersiapanDenganPemindai(
     daftarPesanan: List<NotifikasiPesananProduksiUi>,
     batchProduksi: List<BatchProduksiUi>,
     hasilPindai: MutableMap<String, KarungDipindaiUi>,
-    onScanBerhasil: ((nomorPesanan: String, kodeKarung: String) -> Unit)? = null,
+    onScanBerhasil: (suspend (nomorPesanan: String, kodeKarung: String) -> Boolean)? = null,
     onPeriksaPengiriman: (NotifikasiPesananProduksiUi) -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val scanner = remember(context) {
         val opsi = GmsBarcodeScannerOptions.Builder()
             .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
@@ -79,6 +66,7 @@ fun PersiapanDenganPemindai(
     }
 
     var sedangMemindai by remember { mutableStateOf(false) }
+    var sedangMengirim by remember { mutableStateOf(false) }
     val pesananKini by rememberUpdatedState(daftarPesanan)
     val batchKini by rememberUpdatedState(batchProduksi)
 
@@ -97,6 +85,11 @@ fun PersiapanDenganPemindai(
 
     fun catatQr(nomorPesanan: String, isiQr: String?) {
         val kode = isiQr.orEmpty().trim()
+        if (kode.isBlank()) {
+            beriPesan("QR tidak berisi kode karung.")
+            return
+        }
+
         val pesanan = pesananKini.firstOrNull { it.nomorPesanan == nomorPesanan }
 
         if (pesanan == null) {
@@ -104,24 +97,44 @@ fun PersiapanDenganPemindai(
             return
         }
 
-        val sudahAda = hasilPindai[kode]
+        val label = labelServerDariQr(kode, batchKini)
+        if (label == null) {
+            beriPesan("QR tidak cocok dengan label batch yang tersedia.")
+            return
+        }
+
+        val sudahAda = hasilPindai[label.kode]
         if (sudahAda != null) {
             beriPesan("Karung ini sudah dipindai untuk ${sudahAda.nomorPesanan}.")
             return
         }
 
-        val produk = cariProdukDariQr(kode, batchKini)
-        val namaProduk = produk?.namaProduk ?: pesanan.daftarItem.firstOrNull()?.namaProduk ?: "Produk"
-        val kemasanProduk = produk?.kemasan ?: pesanan.daftarItem.firstOrNull()?.kemasan ?: "karung"
+        val namaProduk = label.produk.namaProduk
+        val kemasanProduk = label.produk.kemasan
 
-        hasilPindai[kode] = KarungDipindaiUi(
-            nomorPesanan = nomorPesanan,
-            namaProduk = namaProduk,
-            kemasan = kemasanProduk
-        )
+        val kirimScan = onScanBerhasil
+        if (kirimScan == null) {
+            beriPesan("Layanan server tidak tersedia. QR belum dicatat.")
+            return
+        }
 
-        onScanBerhasil?.invoke(nomorPesanan, kode)
-        beriPesan("$kode dikirim ke server...")
+        sedangMengirim = true
+        scope.launch {
+            try {
+                if (kirimScan(nomorPesanan, label.kode)) {
+                    hasilPindai[label.kode] = KarungDipindaiUi(
+                        nomorPesanan = nomorPesanan,
+                        namaProduk = namaProduk,
+                        kemasan = kemasanProduk
+                    )
+                    beriPesan("${label.kode} berhasil diverifikasi server.")
+                } else {
+                    beriPesan("${label.kode} belum diproses server. Periksa pesan error lalu pindai ulang.")
+                }
+            } finally {
+                sedangMengirim = false
+            }
+        }
     }
 
     val pesananUntukLayar = daftarPesanan.map { pesanan ->
@@ -138,7 +151,7 @@ fun PersiapanDenganPemindai(
     AlurPersiapanPesananScreen(
         daftarPesanan = pesananUntukLayar,
         onPindaiKarung = { pesanan ->
-            if (!sedangMemindai) {
+            if (!sedangMemindai && !sedangMengirim) {
                 sedangMemindai = true
                 try {
                     scanner.startScan()

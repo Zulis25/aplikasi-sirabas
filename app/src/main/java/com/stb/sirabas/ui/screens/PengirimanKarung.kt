@@ -31,9 +31,16 @@ internal fun hasilUtamaSetelahPengiriman(
     kodeKeluar: Set<String>
 ): List<HasilUtamaProduksiUi> {
     return batch.rincian.hasilUtama.mapIndexed { indeks, hasil ->
-        val nomorProduk = (indeks + 1).toString().padStart(2, '0')
-        val awalan = "${batch.kode}-P$nomorProduk-K"
-        val jumlahKeluar = kodeKeluar.count { it.startsWith(awalan) }
+        val jumlahKeluar = kodeKeluar.count { kode ->
+            val kodeApi = kodeKarungApiDariQr(kode, listOf(batch))
+                ?: return@count false
+            val match = Regex("""^${Regex.escape(batch.kode)}-K(\d+)$""")
+                .matchEntire(kodeApi)
+                ?: return@count false
+            val nomor = match.groupValues[1].toBigIntegerOrNull()
+                ?: return@count false
+            indeksProdukUntukNomorKarung(batch, nomor) == indeks
+        }
 
         val beratKemasan = Regex(
             """^(\d+(?:[.,]\d+)?)\s*kg\b""",
