@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -76,9 +77,9 @@ internal fun SirabasBackButton(
             } else {
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             },
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(20.dp)
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(4.dp))
         Text(
             text = label,
             color = if (enabled) {
@@ -91,6 +92,64 @@ internal fun SirabasBackButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+@Composable
+internal fun SirabasPageHeader(
+    section: String,
+    title: String,
+    description: String,
+    badge: String? = null
+) {
+    val warna = MaterialTheme.colorScheme
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = "SIRABAS  /  ${section.uppercase()}",
+                color = warna.primary,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp
+            )
+            Text(
+                text = title,
+                color = warna.onBackground,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = description,
+                color = warna.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        if (!badge.isNullOrBlank()) {
+            Surface(
+                color = warna.secondaryContainer,
+                contentColor = warna.onSecondaryContainer,
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text(
+                    text = badge.uppercase(),
+                    modifier = Modifier.padding(
+                        horizontal = 10.dp,
+                        vertical = 7.dp
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
     }
 }
 
@@ -253,4 +312,70 @@ internal fun AccessCard(
             content = content
         )
     }
+}
+
+@Composable
+internal fun DialogPesanSirabas(
+    judul: String,
+    pesan: String,
+    berhasil: Boolean = false,
+    labelTombol: String = "Mengerti",
+    onTutup: () -> Unit
+) {
+    val warna = MaterialTheme.colorScheme
+    val warnaLatarIkon = if (berhasil) {
+        warna.secondaryContainer
+    } else {
+        warna.primaryContainer
+    }
+    val warnaIkon = if (berhasil) {
+        warna.onSecondaryContainer
+    } else {
+        warna.onPrimaryContainer
+    }
+
+    AlertDialog(
+        onDismissRequest = onTutup,
+        icon = {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                color = warnaLatarIkon,
+                contentColor = warnaIkon,
+                shape = CircleShape
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = if (berhasil) "✓" else "i",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        },
+        title = {
+            Text(
+                text = judul,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Text(
+                text = pesan,
+                style = MaterialTheme.typography.bodyMedium,
+                lineHeight = 22.sp
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onTutup,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(labelTombol)
+            }
+        },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = warna.surface,
+        tonalElevation = 6.dp
+    )
 }

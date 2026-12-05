@@ -54,7 +54,8 @@ fun KonfirmasiPengirimanScreen(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF123F2E)
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
@@ -62,12 +63,12 @@ fun KonfirmasiPengirimanScreen(
             ) {
                 Text(
                     text = "Pesanan ${pesanan.nomorPesanan}",
-                    color = Color(0xFFE3CB91),
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = pesanan.namaPelanggan,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -122,7 +123,7 @@ fun KonfirmasiPengirimanScreen(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccessColors.Green,
-                contentColor = Color.White
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text("Konfirmasi barang keluar")

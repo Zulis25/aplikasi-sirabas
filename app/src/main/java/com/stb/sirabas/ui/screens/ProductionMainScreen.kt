@@ -1,6 +1,5 @@
 package com.stb.sirabas.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,8 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,8 +55,21 @@ fun ProductionMainScreen(
     }
 ) {
     val warna = MaterialTheme.colorScheme
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    fun tampilkanPesan(
+        teks: String,
+        durasi: SnackbarDuration = SnackbarDuration.Short
+    ) {
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                message = teks,
+                duration = durasi,
+                withDismissAction = true
+            )
+        }
+    }
 
     var tabTerpilih by rememberSaveable {
         mutableStateOf(ProductionTab.BERANDA.name)
@@ -91,10 +103,6 @@ fun ProductionMainScreen(
         mutableStateOf<NotifikasiPesananProduksiUi?>(null)
     }
 
-    var pesanPengiriman by remember {
-        mutableStateOf<String?>(null)
-    }
-
     val kodeSudahKeluar = pengirimanTercatat.values
         .flatMap { it.kodeKarung }
         .toSet()
@@ -121,25 +129,14 @@ fun ProductionMainScreen(
                         tanggalKeluar = tanggalKeluarHariIni(),
                         kodeKarung = kode
                     )
-                    pesanPengiriman = "$nomor · ${kode.size} karung dikonfirmasi. Stok diperbarui server saat QR berhasil dipindai."
+                    tampilkanPesan(
+                        "$nomor · ${kode.size} karung dikonfirmasi. " +
+                            "Stok server diperbarui saat QR berhasil dipindai.",
+                        SnackbarDuration.Long
+                    )
                     pesananDiperiksa = null
                 } else {
                     pesananDiperiksa = null
-                }
-            }
-        )
-    }
-
-    pesanPengiriman?.let { isi ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { pesanPengiriman = null },
-            title = { androidx.compose.material3.Text("Pengiriman tercatat") },
-            text = { androidx.compose.material3.Text(isi) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(
-                    onClick = { pesanPengiriman = null }
-                ) {
-                    androidx.compose.material3.Text("Selesai")
                 }
             }
         )
@@ -221,6 +218,16 @@ fun ProductionMainScreen(
     Scaffold(
         containerColor = warna.background,
         contentColor = warna.onBackground,
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    shape = RoundedCornerShape(14.dp),
+                    containerColor = warna.inverseSurface,
+                    contentColor = warna.inverseOnSurface
+                )
+            }
+        },
         bottomBar = {
             val tabProduksi = ProductionTab.values()
 
@@ -392,11 +399,7 @@ fun ProductionMainScreen(
                                             }
 
                                         if (bahan == null) {
-                                            Toast.makeText(
-                                                context,
-                                                "Lot bahan tidak ditemukan.",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
+                                            tampilkanPesan("Lot bahan tidak ditemukan.")
 
                                             return@simpan
                                         }
@@ -419,11 +422,10 @@ fun ProductionMainScreen(
                                                     totalHasil > isian.beratInput
 
                                         if (tidakValid) {
-                                            Toast.makeText(
-                                                context,
+                                            tampilkanPesan(
                                                 "Periksa sisa bahan dan berat hasil produksi.",
-                                                Toast.LENGTH_LONG
-                                            ).show()
+                                                SnackbarDuration.Long
+                                            )
 
                                             return@simpan
                                         }
@@ -448,15 +450,13 @@ fun ProductionMainScreen(
                                             onSimpanBatch(batchBaru)
                                         } else {
                                             batchProduksi.add(batchBaru)
+                                            tampilkanPesan(
+                                                "Hasil produksi tersimpan.",
+                                                SnackbarDuration.Long
+                                            )
                                         }
 
                                         halamanProduksi = "menu"
-
-                                        Toast.makeText(
-                                            context,
-                                            "Hasil produksi tersimpan.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
                                     }
                                 )
                             }
@@ -556,39 +556,46 @@ private fun MenuUtamaProduksi(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "Produksi",
-            color = warna.onBackground,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            text = "Pilih kegiatan yang akan dikerjakan.",
-            color = warna.onSurfaceVariant,
-            fontSize = 14.sp
-        )
-
-        HorizontalDivider(
-            color = warna.outlineVariant
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "SIRABAS  /  OPERASIONAL",
+                color = warna.primary,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp
+            )
+            Text(
+                text = "Kegiatan produksi",
+                color = warna.onBackground,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Pilih proses yang ingin dikerjakan.",
+                color = warna.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
 
         KartuMenuUtamaProduksi(
+            nomor = "01",
             judul = "Bahan Baku Masuk",
             deskripsi = "Catat penerimaan beras atau gabah dari pemasok.",
             onClick = onBahanMasuk
         )
 
         KartuMenuUtamaProduksi(
+            nomor = "02",
             judul = "Hasil Produksi",
             deskripsi = "Catat pemakaian bahan, hasil utama, hasil samping, dan susut.",
             onClick = onHasilProduksi
         )
 
         KartuMenuUtamaProduksi(
+            nomor = "03",
             judul = "Retur",
             deskripsi = "Catat produk yang dikembalikan pelanggan.",
             onClick = onRetur
@@ -598,6 +605,7 @@ private fun MenuUtamaProduksi(
 
 @Composable
 private fun KartuMenuUtamaProduksi(
+    nomor: String,
     judul: String,
     deskripsi: String,
     onClick: () -> Unit
@@ -607,35 +615,58 @@ private fun KartuMenuUtamaProduksi(
     OutlinedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.outlinedCardColors(
             containerColor = warna.surface,
             contentColor = warna.onSurface
         )
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = judul,
-                color = warna.primary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Surface(
+                color = warna.primaryContainer,
+                contentColor = warna.onPrimaryContainer,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = nomor,
+                    modifier = Modifier.padding(
+                        horizontal = 11.dp,
+                        vertical = 9.dp
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
 
-            Text(
-                text = deskripsi,
-                color = warna.onSurfaceVariant,
-                fontSize = 14.sp,
-                lineHeight = 21.sp
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = judul,
+                    color = warna.onSurface,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
 
-            Text(
-                text = "Buka ›",
-                color = warna.primary,
-                fontWeight = FontWeight.SemiBold
-            )
+                Text(
+                    text = deskripsi,
+                    color = warna.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    lineHeight = 19.sp
+                )
+
+                Text(
+                    text = "Buka kegiatan  ›",
+                    color = warna.primary,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }

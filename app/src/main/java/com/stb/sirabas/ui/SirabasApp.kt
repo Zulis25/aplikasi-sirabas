@@ -23,6 +23,7 @@ import com.stb.sirabas.ui.screens.auth.PendingActivationScreen
 import com.stb.sirabas.ui.screens.auth.RegisterScreen
 import com.stb.sirabas.ui.screens.auth.SplashScreen
 import com.stb.sirabas.ui.theme.SIRABASTheme
+import com.stb.sirabas.ui.theme.UkuranTeks
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -78,6 +79,13 @@ fun SirabasApp() {
     }
 
     val modeGelap = pilihanModeGelap ?: temaSistemGelap
+    var ukuranTeks by remember(preferensiTema) {
+        mutableStateOf(
+            UkuranTeks.values().firstOrNull {
+                it.name == preferensiTema.getString("ukuran_teks", null)
+            } ?: UkuranTeks.STANDAR
+        )
+    }
 
     val konteksSesi = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val sesiLogin = remember(konteksSesi) {
@@ -125,6 +133,7 @@ fun SirabasApp() {
     }
     var tampilkanSplash by rememberSaveable { mutableStateOf(true) }
     var pesan by rememberSaveable { mutableStateOf<String?>(null) }
+    var authSubmitting by remember { mutableStateOf(false) }
 
     var namaPengajuan by remember {
         mutableStateOf(pengajuan.getString("nama", "").orEmpty())
@@ -193,6 +202,7 @@ fun SirabasApp() {
 
     BackHandler(
         enabled = !tampilkanSplash &&
+                !authSubmitting &&
                 (layar == "register" || layar == "menunggu_aktivasi")
     ) {
         kembaliKeLogin()
@@ -202,7 +212,8 @@ fun SirabasApp() {
 
     SIRABASTheme(
         darkTheme = sedangDiDashboard && modeGelap,
-        dynamicColor = false
+        dynamicColor = false,
+        fontScale = ukuranTeks.faktorSkala
     ) {
         if (tampilkanSplash) {
             SplashScreen()
@@ -213,6 +224,7 @@ fun SirabasApp() {
                 )
 
                 "login" -> LoginScreen(
+                    isSubmitting = authSubmitting,
                     onDaftar = {
                         layar = if (usernamePengajuan.isBlank()) {
                             "register"
@@ -221,82 +233,93 @@ fun SirabasApp() {
                         }
                     },
                     onMasuk = { username, sandi ->
-                        val nama = username.trim()
+                        if (!authSubmitting) {
+                            authSubmitting = true
+                            val nama = username.trim()
 
-                        when {
-                            buildDebug && nama == "Dedi" && sandi == "Produksi123" -> {
-                                masukKeDashboard(nama, "produksi")
-                            }
+                            when {
+                                buildDebug && nama == "Dedi" && sandi == "Produksi123" -> {
+                                    masukKeDashboard(nama, "produksi")
+                                    authSubmitting = false
+                                }
 
-                            buildDebug && nama == "Rina" && sandi == "Penjualan123" -> {
-                                masukKeDashboard(nama, "penjualan")
-                            }
+                                buildDebug && nama == "Rina" && sandi == "Penjualan123" -> {
+                                    masukKeDashboard(nama, "penjualan")
+                                    authSubmitting = false
+                                }
 
-                            else -> {
-                                scope.launch {
-                                    when (val res = authRepository.login(nama, sandi)) {
-                                        is AuthResult.Success -> {
-                                            val pengguna = res.data
-                                            val usernameServer = pengguna.username
-                                            val peranServer = pengguna.role.orEmpty().trim().lowercase(Locale.ROOT)
+                                else -> {
+                                    scope.launch {
+                                        try {
+                                            when (val res = authRepository.login(nama, sandi)) {
+                                                is AuthResult.Success -> {
+                                                    val pengguna = res.data
+                                                    val usernameServer = pengguna.username
+                                                    val peranServer = pengguna.role.orEmpty()
+                                                        .trim()
+                                                        .lowercase(Locale.ROOT)
 
-                                            when {
-                                                peranServer !in setOf("produksi", "penjualan") -> {
-                                                    authRepository.logout()
-                                                    pesan = "Akses aplikasi mobile tersedia untuk petugas Produksi dan Penjualan."
+                                                    when {
+                                                        peranServer !in setOf("produksi", "penjualan") -> {
+                                                            authRepository.logout()
+                                                            pesan = "Akses aplikasi mobile tersedia untuk petugas Produksi dan Penjualan."
+                                                        }
+
+                                                        usernamePengajuan.equals(usernameServer, ignoreCase = true) &&
+                                                                statusAktivasiAkun == "MENUNGGU_AKTIVASI" -> {
+                                                            authRepository.logout()
+
+                                                            simpanPengajuan(
+                                                                nama = pengguna.nama_lengkap ?: namaPengajuan,
+                                                                username = usernameServer,
+                                                                whatsapp = whatsappPengajuan,
+                                                                status = "AKTIF"
+                                                            )
+                                                            lastPassword = ""
+                                                            layar = "menunggu_aktivasi"
+                                                        }
+
+                                                        else -> {
+                                                            sesiLogin.edit()
+                                                                .putString(
+                                                                    "nama_lengkap",
+                                                                    pengguna.nama_lengkap ?: usernameServer
+                                                                )
+                                                                .apply()
+
+                                                            hapusPengajuanJikaMilik(usernameServer)
+                                                            masukKeDashboard(usernameServer, peranServer)
+                                                        }
+                                                    }
                                                 }
 
-                                                usernamePengajuan.equals(usernameServer, ignoreCase = true) &&
-                                                        statusAktivasiAkun == "MENUNGGU_AKTIVASI" -> {
-                                                    authRepository.logout()
+                                                is AuthResult.PendingActivation -> {
+                                                    val pengajuanYangSama = usernamePengajuan == nama
 
                                                     simpanPengajuan(
-                                                        nama = pengguna.nama_lengkap ?: namaPengajuan,
-                                                        username = usernameServer,
-                                                        whatsapp = whatsappPengajuan,
-                                                        status = "AKTIF"
+                                                        nama = if (pengajuanYangSama) namaPengajuan else "",
+                                                        username = nama,
+                                                        whatsapp = if (pengajuanYangSama) whatsappPengajuan else "",
+                                                        status = "MENUNGGU_AKTIVASI"
                                                     )
-                                                    lastPassword = ""
+
+                                                    lastPassword = sandi
                                                     layar = "menunggu_aktivasi"
                                                 }
 
-                                                else -> {
-                                                    sesiLogin.edit()
-                                                        .putString(
-                                                            "nama_lengkap",
-                                                            pengguna.nama_lengkap ?: usernameServer
-                                                        )
-                                                        .apply()
-
-                                                    hapusPengajuanJikaMilik(usernameServer)
-                                                    masukKeDashboard(usernameServer, peranServer)
+                                                is AuthResult.Error -> {
+                                                    if (res.statusCode == 403) {
+                                                        usernamePengajuan = nama
+                                                        lastPassword = sandi
+                                                        statusAktivasiAkun = "NON_AKTIF"
+                                                        layar = "menunggu_aktivasi"
+                                                    } else {
+                                                        pesan = res.message
+                                                    }
                                                 }
                                             }
-                                        }
-
-                                        is AuthResult.PendingActivation -> {
-                                            val pengajuanYangSama = usernamePengajuan == nama
-
-                                            simpanPengajuan(
-                                                nama = if (pengajuanYangSama) namaPengajuan else "",
-                                                username = nama,
-                                                whatsapp = if (pengajuanYangSama) whatsappPengajuan else "",
-                                                status = "MENUNGGU_AKTIVASI"
-                                            )
-
-                                            lastPassword = sandi
-                                            layar = "menunggu_aktivasi"
-                                        }
-
-                                        is AuthResult.Error -> {
-                                            if (res.statusCode == 403) {
-                                                usernamePengajuan = nama
-                                                lastPassword = sandi
-                                                statusAktivasiAkun = "NON_AKTIF"
-                                                layar = "menunggu_aktivasi"
-                                            } else {
-                                                pesan = res.message
-                                            }
+                                        } finally {
+                                            authSubmitting = false
                                         }
                                     }
                                 }
@@ -306,26 +329,36 @@ fun SirabasApp() {
                 )
 
                 "register" -> RegisterScreen(
-                    onMasuk = kembaliKeLogin,
+                    isSubmitting = authSubmitting,
+                    onMasuk = {
+                        if (!authSubmitting) kembaliKeLogin()
+                    },
                     onPendaftaranDiajukan = { nama, username, whatsapp, password ->
-                        scope.launch {
-                            when (val res = authRepository.register(username, password, nama, whatsapp, PERUSAHAAN)) {
-                                is AuthResult.Success -> {
-                                    simpanPengajuan(
-                                        nama = nama,
-                                        username = username,
-                                        whatsapp = whatsapp,
-                                        status = "MENUNGGU_AKTIVASI"
-                                    )
-                                    lastPassword = password
-                                    layar = "menunggu_aktivasi"
-                                }
+                        if (!authSubmitting) {
+                            authSubmitting = true
+                            scope.launch {
+                                try {
+                                    when (val res = authRepository.register(username, password, nama, whatsapp, PERUSAHAAN)) {
+                                        is AuthResult.Success -> {
+                                            simpanPengajuan(
+                                                nama = nama,
+                                                username = username,
+                                                whatsapp = whatsapp,
+                                                status = "MENUNGGU_AKTIVASI"
+                                            )
+                                            lastPassword = password
+                                            layar = "menunggu_aktivasi"
+                                        }
 
-                                is AuthResult.Error -> {
-                                    pesan = res.message
-                                }
+                                        is AuthResult.Error -> {
+                                            pesan = res.message
+                                        }
 
-                                else -> {}
+                                        else -> {}
+                                    }
+                                } finally {
+                                    authSubmitting = false
+                                }
                             }
                         }
                     }
@@ -433,10 +466,17 @@ fun SirabasApp() {
                             profilAwal = profil,
                             authRepository = authRepository,
                             modeGelap = modeGelap,
+                            ukuranTeks = ukuranTeks,
                             onModeGelap = { gelap ->
                                 pilihanModeGelap = gelap
                                 preferensiTema.edit()
                                     .putBoolean("mode_gelap", gelap)
+                                    .apply()
+                            },
+                            onUbahUkuranTeks = { pilihan ->
+                                ukuranTeks = pilihan
+                                preferensiTema.edit()
+                                    .putString("ukuran_teks", pilihan.name)
                                     .apply()
                             },
                             onKeluar = {
@@ -486,15 +526,10 @@ fun SirabasApp() {
         }
 
         pesan?.let { isi ->
-            AlertDialog(
-                onDismissRequest = { pesan = null },
-                title = { Text("Pemberitahuan") },
-                text = { Text(isi) },
-                confirmButton = {
-                    TextButton(onClick = { pesan = null }) {
-                        Text("Tutup")
-                    }
-                }
+            DialogPesanSirabas(
+                judul = "Pemberitahuan",
+                pesan = isi,
+                onTutup = { pesan = null }
             )
         }
     }
@@ -505,7 +540,9 @@ private fun MenuAkunSirabas(
     profilAwal: ProfilAkunUi,
     authRepository: AuthRepository,
     modeGelap: Boolean,
+    ukuranTeks: UkuranTeks,
     onModeGelap: (Boolean) -> Unit,
+    onUbahUkuranTeks: (UkuranTeks) -> Unit,
     onKeluar: () -> Unit,
     onPesan: (String) -> Unit
 ) {
@@ -580,9 +617,11 @@ private fun MenuAkunSirabas(
             profil = profil,
             bahasa = "Bahasa Indonesia",
             modeGelap = modeGelap,
+            ukuranTeks = ukuranTeks,
             onEditProfil = { halaman = "edit" },
             onPilihBahasa = { bukaBahasa = true },
             onUbahModeGelap = onModeGelap,
+            onUbahUkuranTeks = onUbahUkuranTeks,
             onTentang = { halaman = "tentang" },
             onKeluar = onKeluar
         )
@@ -612,6 +651,7 @@ private fun DashboardPenjualanSirabas(
     halamanAkun: @Composable () -> Unit,
     onPesan: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val konteksSesi = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var produkUtama by remember { mutableStateOf<List<ProdukPenjualanUi>>(emptyList()) }
     var produkSamping by remember { mutableStateOf<List<ProdukPenjualanUi>>(emptyList()) }
@@ -702,6 +742,14 @@ private fun DashboardPenjualanSirabas(
 
                 when (val resInv = penjualanRepository.getInvoices()) {
                     is ApiResult.Success -> {
+                        val buktiLokalPerPembayaran = daftarInvoice
+                            .flatMap { it.riwayatPembayaran }
+                            .mapNotNull { payment ->
+                                val id = payment.paymentId
+                                val uri = payment.buktiTransfer
+                                if (id != null && uri != null) id to uri else null
+                            }
+                            .toMap()
                         val invs = resInv.data.orEmpty().map { inv ->
                             val rawItems = inv.items.orEmpty()
                             val itemsMapped = if (rawItems.isNotEmpty()) {
@@ -754,7 +802,13 @@ private fun DashboardPenjualanSirabas(
                                     PembayaranInvoiceUi(
                                         waktu = pay.waktu.orEmpty(),
                                         nominal = pay.jumlah,
-                                        metode = pay.metode_bayar ?: "TUNAI"
+                                        metode = pay.metode_bayar ?: "TUNAI",
+                                        buktiTransfer = pay.id?.let {
+                                            buktiLokalPerPembayaran[it]
+                                        },
+                                        paymentId = pay.id,
+                                        buktiTransferTersedia =
+                                            pay.bukti_transfer_tersedia
                                     )
                                 },
                                 totalTersimpan = inv.total_tagihan ?: inv.total
@@ -816,9 +870,55 @@ private fun DashboardPenjualanSirabas(
                         )
                         when (val res = penjualanRepository.createInvoice(req)) {
                             is ApiResult.Success -> {
+                                val paymentWithProof = newInv.riwayatPembayaran
+                                    .lastOrNull()
+                                    ?.takeIf { it.buktiTransfer != null }
+                                var invoiceUntukUi = newInv
+                                var pesanSimpan = "Invoice ${newInv.nomor} berhasil dibuat di server."
+
+                                if (paymentWithProof != null) {
+                                    val paymentId = res.data.payment_id
+                                    if (paymentId == null) {
+                                        pesanSimpan =
+                                            "Invoice tersimpan, tetapi server tidak mengembalikan " +
+                                                    "ID pembayaran untuk menyimpan bukti transfer."
+                                    } else {
+                                        val upload = penjualanRepository.uploadPaymentProof(
+                                            nomorInvoice = newInv.nomor,
+                                            paymentId = paymentId,
+                                            resolver = context.contentResolver,
+                                            uri = paymentWithProof.buktiTransfer!!
+                                        )
+                                        invoiceUntukUi = newInv.copy(
+                                            riwayatPembayaran = newInv.riwayatPembayaran.mapIndexed {
+                                                    index,
+                                                    payment ->
+                                                if (index == newInv.riwayatPembayaran.lastIndex) {
+                                                    payment.copy(
+                                                        paymentId = paymentId,
+                                                        buktiTransferTersedia =
+                                                            upload is ApiResult.Success
+                                                    )
+                                                } else {
+                                                    payment
+                                                }
+                                            }
+                                        )
+                                        if (upload is ApiResult.Error) {
+                                            pesanSimpan =
+                                                "Invoice tersimpan, tetapi bukti transfer belum " +
+                                                        "berhasil dicadangkan: " +
+                                                        parseApiErrorMessage(upload.message)
+                                        } else {
+                                            pesanSimpan =
+                                                "Invoice dan bukti transfer berhasil disimpan."
+                                        }
+                                    }
+                                }
+
                                 com.stb.sirabas.util.SoundUtils.playSound(konteksSesi, "money_sound")
-                                onInvoiceBaru(newInv)
-                                onPesan("Invoice ${newInv.nomor} berhasil dibuat di server.")
+                                onInvoiceBaru(invoiceUntukUi)
+                                onPesan(pesanSimpan)
                                 loadData()
                             }
                             is ApiResult.Error -> {
@@ -835,6 +935,47 @@ private fun DashboardPenjualanSirabas(
                 namaPt = profil.namaPerusahaan,
                 alamatPt = profil.alamatPerusahaan,
                 teleponPt = profil.teleponPerusahaan,
+                onUnggahBuktiTransfer = { nomor, paymentId, uri ->
+                    scope.launch {
+                        when (
+                            val res = penjualanRepository.uploadPaymentProof(
+                                nomorInvoice = nomor,
+                                paymentId = paymentId,
+                                resolver = context.contentResolver,
+                                uri = uri
+                            )
+                        ) {
+                            is ApiResult.Success -> {
+                                val index = daftarInvoice.indexOfFirst {
+                                    it.nomor == nomor
+                                }
+                                if (index >= 0) {
+                                    val invoice = daftarInvoice[index]
+                                    daftarInvoice[index] = invoice.copy(
+                                        riwayatPembayaran =
+                                            invoice.riwayatPembayaran.map { payment ->
+                                                if (payment.paymentId == paymentId) {
+                                                    payment.copy(
+                                                        buktiTransferTersedia = true
+                                                    )
+                                                } else {
+                                                    payment
+                                                }
+                                            }
+                                    )
+                                }
+                                onPesan("Bukti transfer berhasil dicadangkan di server.")
+                                loadData()
+                            }
+                            is ApiResult.Error -> {
+                                onPesan(parseApiErrorMessage(res.message))
+                            }
+                        }
+                    }
+                },
+                onAmbilBuktiTransfer = { nomor, paymentId ->
+                    penjualanRepository.getPaymentProof(nomor, paymentId)
+                },
                 onInvoiceDiperbarui = { invoiceBaru ->
                     val indeks = daftarInvoice.indexOfFirst { it.nomor == invoiceBaru.nomor }
                     if (indeks >= 0) {
@@ -848,8 +989,53 @@ private fun DashboardPenjualanSirabas(
                                     metodeBayar = toApiMetode(invoiceBaru.metodePembayaran)
                                 )) {
                                     is ApiResult.Success -> {
-                                        daftarInvoice[indeks] = invoiceBaru
-                                        onPesan("Pembayaran untuk ${invoiceBaru.nomor} berhasil dicatat di server.")
+                                        val paymentWithProof = invoiceBaru.riwayatPembayaran
+                                            .lastOrNull()
+                                            ?.takeIf { it.buktiTransfer != null }
+                                        val paymentId = res.data.payment_id
+                                        var pesanSimpan =
+                                            "Pembayaran untuk ${invoiceBaru.nomor} berhasil dicatat di server."
+                                        var invoiceTersimpan = invoiceBaru
+
+                                        if (paymentWithProof != null && paymentId != null) {
+                                            val upload =
+                                                penjualanRepository.uploadPaymentProof(
+                                                    nomorInvoice = invoiceBaru.nomor,
+                                                    paymentId = paymentId,
+                                                    resolver = context.contentResolver,
+                                                    uri = paymentWithProof.buktiTransfer!!
+                                                )
+                                            invoiceTersimpan = invoiceBaru.copy(
+                                                riwayatPembayaran =
+                                                    invoiceBaru.riwayatPembayaran.mapIndexed {
+                                                            index,
+                                                            payment ->
+                                                        if (index == invoiceBaru.riwayatPembayaran.lastIndex) {
+                                                            payment.copy(
+                                                                paymentId = paymentId,
+                                                                buktiTransferTersedia =
+                                                                    upload is ApiResult.Success
+                                                            )
+                                                        } else {
+                                                            payment
+                                                        }
+                                                    }
+                                            )
+                                            pesanSimpan = if (upload is ApiResult.Error) {
+                                                "Pembayaran tersimpan, tetapi bukti transfer " +
+                                                        "belum berhasil dicadangkan: " +
+                                                        parseApiErrorMessage(upload.message)
+                                            } else {
+                                                "Pembayaran dan bukti transfer berhasil disimpan."
+                                            }
+                                        } else if (paymentWithProof != null) {
+                                            pesanSimpan =
+                                                "Pembayaran tersimpan, tetapi server tidak " +
+                                                        "mengembalikan ID pembayaran untuk bukti transfer."
+                                        }
+
+                                        daftarInvoice[indeks] = invoiceTersimpan
+                                        onPesan(pesanSimpan)
                                         loadData()
                                     }
                                     is ApiResult.Error -> {

@@ -46,7 +46,8 @@ fun PengirimanTercatatScreen(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF123F2E),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = RoundedCornerShape(18.dp)
         ) {
             Column(
@@ -55,20 +56,20 @@ fun PengirimanTercatatScreen(
             ) {
                 Text(
                     text = "Barang keluar dari gudang",
-                    color = Color(0xFFE3CB91),
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = pesanan.namaPelanggan,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Pesanan ${pesanan.nomorPesanan}",
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-                Text(text = waktuKeluar, color = Color.White)
+                Text(text = waktuKeluar)
             }
         }
 
@@ -100,7 +101,7 @@ fun PengirimanTercatatScreen(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccessColors.Green,
-                contentColor = Color.White
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text("Kembali ke beranda produksi")

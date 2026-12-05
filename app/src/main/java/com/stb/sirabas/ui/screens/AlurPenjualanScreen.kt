@@ -338,14 +338,10 @@ private fun DetailSetelahCheckout(
     }
 
     pesan?.let { isi ->
-        AlertDialog(
-            onDismissRequest = { pesan = null },
-            text = { Text(isi) },
-            confirmButton = {
-                TextButton(onClick = { pesan = null }) {
-                    Text("Tutup")
-                }
-            }
+        DialogPesanSirabas(
+            judul = "Pemberitahuan",
+            pesan = isi,
+            onTutup = { pesan = null }
         )
     }
 }

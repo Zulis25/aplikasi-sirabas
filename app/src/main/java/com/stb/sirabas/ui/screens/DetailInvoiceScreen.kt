@@ -49,8 +49,16 @@ fun DetailInvoiceScreen(
     val sisaPiutang = (total - dibayar).max(BigInteger.ZERO)
     val lunas = sisaPiutang == BigInteger.ZERO
 
-    val warnaStatus = if (lunas) Color(0xFF176344) else Color(0xFF815300)
-    val latarStatus = if (lunas) Color(0xFFE2F2E8) else Color(0xFFFFEFCB)
+    val warnaStatus = if (lunas) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onTertiaryContainer
+    }
+    val latarStatus = if (lunas) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.tertiaryContainer
+    }
 
     Column(
         modifier = Modifier
@@ -64,16 +72,16 @@ fun DetailInvoiceScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = "Detail invoice",
-                color = AccessColors.Ink,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
+            SirabasPageHeader(
+                section = "Penjualan",
+                title = "Detail invoice",
+                description = "Rincian transaksi dan status pembayaran.",
+                badge = "Invoice"
             )
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 contentColor = AccessColors.Ink,
                 shape = RoundedCornerShape(18.dp)
             ) {
@@ -100,8 +108,8 @@ fun DetailInvoiceScreen(
                                 text = namaPt,
                                 modifier = Modifier.weight(1f),
                                 color = AccessColors.Green,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                         if (alamatPt.isNotBlank()) {
@@ -151,8 +159,8 @@ fun DetailInvoiceScreen(
 
                     Text(
                         "Rincian pesanan",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
                     )
 
                     daftarItem.forEach { item ->
@@ -205,7 +213,11 @@ fun DetailInvoiceScreen(
             }
         }
 
-        Surface(color = Color.White, shadowElevation = 3.dp) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 3.dp
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -228,7 +240,7 @@ fun DetailInvoiceScreen(
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AccessColors.Green,
-                        contentColor = Color.White
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text("Cetak / PDF")

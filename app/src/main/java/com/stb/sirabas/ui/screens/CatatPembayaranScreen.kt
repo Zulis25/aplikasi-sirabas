@@ -88,22 +88,22 @@ fun CatatPembayaranScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             SirabasBackButton(onClick = onKembali, label = "Kembali ke invoice")
 
-            Text(
-                text = "Catat pembayaran",
-                color = AccessColors.Ink,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
+            SirabasPageHeader(
+                section = "Invoice",
+                title = "Catat pembayaran",
+                description = "${invoice.nomor} · ${invoice.pelanggan}",
+                badge = "Pembayaran"
             )
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFF123F2E),
-                contentColor = Color.White
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
                 Column(
                     modifier = Modifier.padding(18.dp),
@@ -111,23 +111,27 @@ fun CatatPembayaranScreen(
                 ) {
                     Text(
                         text = invoice.pelanggan,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
                     )
 
                     Text(
                         text = invoice.nomor,
-                        color = Color(0xFFE3CB91)
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                        style = MaterialTheme.typography.bodySmall
                     )
 
                     Spacer(Modifier.height(4.dp))
 
-                    Text("Sisa piutang saat ini", fontSize = 14.sp)
+                    Text(
+                        text = "Sisa piutang saat ini",
+                        style = MaterialTheme.typography.labelMedium
+                    )
 
                     Text(
                         text = rupiah(sisaSebelum),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -135,7 +139,7 @@ fun CatatPembayaranScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 contentColor = AccessColors.Ink
             ) {
                 Column(
@@ -195,8 +199,8 @@ fun CatatPembayaranScreen(
                                 },
                                 label = { Text(pilihan) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFFDDEFE4),
-                                    selectedLabelColor = Color(0xFF125139)
+                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                             )
                         }
@@ -220,8 +224,16 @@ fun CatatPembayaranScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    color = if (lunas) Color(0xFFE2F2E8) else Color(0xFFFFEFCB),
-                    contentColor = if (lunas) Color(0xFF125139) else Color(0xFF704A00)
+                    color = if (lunas) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    },
+                    contentColor = if (lunas) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    }
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -242,7 +254,11 @@ fun CatatPembayaranScreen(
             }
         }
 
-        Surface(color = Color.White, shadowElevation = 3.dp) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 3.dp
+        ) {
             Button(
                 onClick = {
                     if (bisaSimpan && nominal != null) {
@@ -265,7 +281,7 @@ fun CatatPembayaranScreen(
                     .padding(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AccessColors.Green,
-                    contentColor = Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text("Simpan pembayaran")

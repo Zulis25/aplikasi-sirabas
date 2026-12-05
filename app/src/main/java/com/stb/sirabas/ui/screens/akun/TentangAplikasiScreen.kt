@@ -57,7 +57,8 @@ fun TentangAplikasiScreen(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF123F2E)
+            color = warna.primaryContainer,
+            contentColor = warna.onPrimaryContainer
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -80,21 +81,21 @@ fun TentangAplikasiScreen(
 
                 Text(
                     text = "SIRABAS",
-                    color = Color.White,
+                    color = warna.onPrimaryContainer,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
                     text = "Sistem Informasi Produksi, Persediaan, dan Penjualan Beras",
-                    color = Color.White,
+                    color = warna.onPrimaryContainer,
                     textAlign = TextAlign.Center,
                     lineHeight = 21.sp
                 )
 
                 Text(
                     text = "PT. Sri Tani Berkah",
-                    color = Color(0xFFE3CB91),
+                    color = warna.primary,
                     fontWeight = FontWeight.SemiBold
                 )
             }

@@ -1,6 +1,7 @@
 package com.stb.sirabas.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -169,23 +174,15 @@ fun BerandaPenjualanScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Beranda Penjualan",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Petugas: $namaPetugas",
-                            color = warna.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        HorizontalDivider(color = warna.outlineVariant)
-                    }
+                    SirabasPageHeader(
+                        section = "Penjualan",
+                        title = "Beranda penjualan",
+                        description = "Petugas: $namaPetugas",
+                        badge = "Katalog"
+                    )
                 }
 
                 item {
@@ -224,7 +221,7 @@ fun BerandaPenjualanScreen(
                                 Text(
                                     text = judul,
                                     modifier = Modifier.weight(1f),
-                                    fontSize = 18.sp,
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
@@ -238,7 +235,8 @@ fun BerandaPenjualanScreen(
                             item(key = "kosong-$judul") {
                                 Text(
                                     text = "Belum ada produk dalam kategori ini.",
-                                    color = warna.onSurfaceVariant
+                                    color = warna.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
                                 )
                             }
                         }
@@ -273,11 +271,11 @@ fun BerandaPenjualanScreen(
                             Text(
                                 text = "$jumlahJenis jenis produk",
                                 color = warna.onSurfaceVariant,
-                                fontSize = 13.sp
+                                style = MaterialTheme.typography.bodySmall
                             )
                             Text(
                                 text = "Rp${formatAngka.format(total)}",
-                                fontSize = 17.sp,
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -333,12 +331,12 @@ private fun GrafikHarianPenjualan(
         modifier = Modifier.fillMaxWidth(),
         color = warna.surface,
         contentColor = warna.onSurface,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, warna.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
                 text = "Penjualan harian",
@@ -392,20 +390,92 @@ private fun GrafikHarianPenjualan(
                     style = MaterialTheme.typography.bodySmall
                 )
             } else {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(112.dp)
+                        .semantics {
+                            val pilihan = detailHari
+                            contentDescription = if (pilihan == null) {
+                                "Grafik penjualan tujuh hari"
+                            } else {
+                                "Grafik penjualan tujuh hari. " +
+                                    "${pilihan.namaHari}, ${pilihan.tanggal}: " +
+                                    "Rp${formatAngka.format(pilihan.totalRupiah)}"
+                            }
+                        }
+                ) {
+                    val paddingSamping = 12.dp.toPx()
+                    val batasAtas = 8.dp.toPx()
+                    val batasBawah = size.height - 8.dp.toPx()
+                    val tinggiGrafik = (batasBawah - batasAtas).coerceAtLeast(1f)
+                    val lebarGrafik =
+                        (size.width - paddingSamping * 2).coerceAtLeast(1f)
+
+                    (0..3).forEach { langkah ->
+                        val y = batasAtas + tinggiGrafik * langkah / 3f
+                        drawLine(
+                            color = warna.outlineVariant.copy(alpha = 0.55f),
+                            start = Offset(paddingSamping, y),
+                            end = Offset(size.width - paddingSamping, y),
+                            strokeWidth = 1.dp.toPx()
+                        )
+                    }
+
+                    val titik = data.mapIndexed { index, hari ->
+                        val x = if (data.lastIndex > 0) {
+                            paddingSamping +
+                                lebarGrafik * index / data.lastIndex
+                        } else {
+                            size.width / 2f
+                        }
+                        val proporsi = (
+                            hari.totalRupiah.toDouble() /
+                                nilaiTertinggi.toDouble()
+                        ).toFloat().coerceIn(0f, 1f)
+                        Offset(x, batasBawah - tinggiGrafik * proporsi)
+                    }
+
+                    if (titik.size > 1) {
+                        val garis = Path().apply {
+                            moveTo(titik.first().x, titik.first().y)
+                            titik.drop(1).forEach { posisi ->
+                                lineTo(posisi.x, posisi.y)
+                            }
+                        }
+                        drawPath(
+                            path = garis,
+                            color = warna.primary,
+                            style = Stroke(
+                                width = 2.5.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                        )
+                    }
+
+                    titik.forEachIndexed { index, posisi ->
+                        val dipilih = index == hariTerpilih
+                        drawCircle(
+                            color = if (dipilih) warna.primary else
+                                warna.primary.copy(alpha = 0.62f),
+                            radius = if (dipilih) 5.dp.toPx() else 3.dp.toPx(),
+                            center = posisi
+                        )
+                        if (dipilih) {
+                            drawCircle(
+                                color = warna.surface,
+                                radius = 2.dp.toPx(),
+                                center = posisi
+                            )
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.Bottom
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     data.forEachIndexed { index, hari ->
-                        val proporsi = (
-                                hari.totalRupiah.toDouble() / nilaiTertinggi.toDouble()
-                                ).toFloat().coerceIn(0f, 1f)
-                        val tinggiTarget = if (hari.totalRupiah.signum() > 0) {
-                            (76.dp * proporsi).coerceAtLeast(3.dp)
-                        } else {
-                            2.dp
-                        }
                         val terpilih = index == hariTerpilih
 
                         Column(
@@ -425,25 +495,6 @@ private fun GrafikHarianPenjualan(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(80.dp),
-                                contentAlignment = Alignment.BottomCenter
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(18.dp)
-                                        .height(tinggiTarget)
-                                        .background(
-                                            color = if (terpilih) warna.primary else warna.primary.copy(alpha = 0.48f),
-                                            shape = RoundedCornerShape(
-                                                topStart = 4.dp,
-                                                topEnd = 4.dp
-                                            )
-                                        )
-                                )
-                            }
                             Text(
                                 text = hari.namaHari,
                                 color = warna.onSurfaceVariant,

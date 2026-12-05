@@ -159,6 +159,10 @@ data class InvoiceRequest(
     val metode_bayar: String? = "TUNAI"
 )
 
+data class InvoiceCreatedDto(
+    val payment_id: Long? = null
+)
+
 data class ProductionOrderDto(
     val nomor_invoice: String,
     val status_pemenuhan: String? = null,
@@ -192,9 +196,11 @@ data class InvoiceItemDto(
 )
 
 data class InvoicePaymentDto(
+    val id: Long? = null,
     val waktu: String? = null,
     val jumlah: Long = 0,
-    val metode_bayar: String? = null
+    val metode_bayar: String? = null,
+    val bukti_transfer_tersedia: Boolean = false
 )
 
 data class InvoiceDto(
@@ -212,6 +218,10 @@ data class InvoiceDto(
 data class PaymentRequest(
     val jumlah: Long,
     val metode_bayar: String
+)
+
+data class PaymentCreatedDto(
+    val payment_id: Long? = null
 )
 
 data class ShipRequest(

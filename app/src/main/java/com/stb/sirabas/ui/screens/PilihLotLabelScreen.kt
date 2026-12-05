@@ -78,7 +78,7 @@ fun PilihLotLabelScreen(
             Surface(
                 onClick = { onPilihLot(bahan) },
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, AccessColors.Border)
             ) {

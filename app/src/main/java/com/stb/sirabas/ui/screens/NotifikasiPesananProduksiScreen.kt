@@ -56,7 +56,8 @@ fun NotifikasiPesananProduksiScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
                     Text(
                         text = "Belum ada pesanan yang perlu disiapkan.",
@@ -106,7 +107,7 @@ private fun KartuPersiapanProduksi(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(
             1.dp, AccessColors.Border
         )
@@ -137,9 +138,9 @@ private fun KartuPersiapanProduksi(
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = if (totalDipindai == 0) {
-                        Color(0xFFFFEFCB)
+                        MaterialTheme.colorScheme.tertiaryContainer
                     } else {
-                        Color(0xFFE2F2E8)
+                        MaterialTheme.colorScheme.secondaryContainer
                     }
                 ) {
                     Text(
@@ -149,9 +150,9 @@ private fun KartuPersiapanProduksi(
                             vertical = 5.dp
                         ),
                         color = if (totalDipindai == 0) {
-                            Color(0xFF815300)
+                            MaterialTheme.colorScheme.onTertiaryContainer
                         } else {
-                            AccessColors.Green
+                            MaterialTheme.colorScheme.onSecondaryContainer
                         },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -192,7 +193,7 @@ private fun KartuPersiapanProduksi(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFF0F5F1)
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -219,7 +220,7 @@ private fun KartuPersiapanProduksi(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AccessColors.Green,
-                    contentColor = Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text(teksTombol)

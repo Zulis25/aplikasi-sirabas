@@ -144,11 +144,11 @@ fun LaporanPenjualanScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text(
-                text = "Laporan penjualan",
-                color = AccessColors.Ink,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
+            SirabasPageHeader(
+                section = "Penjualan",
+                title = "Laporan penjualan",
+                description = "Pantau transaksi, pembayaran, dan piutang.",
+                badge = "Laporan"
             )
         }
 
@@ -156,7 +156,8 @@ fun LaporanPenjualanScreen(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "Periode laporan",
-                    color = AccessColors.Ink,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
 
@@ -235,23 +236,29 @@ fun LaporanPenjualanScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF123F2E),
-                    contentColor = Color.White
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("Total penjualan", fontSize = 14.sp)
+                        Text(
+                            text = "TOTAL PENJUALAN",
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         Text(
                             text = rupiah(totalPenjualan),
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = "${invoicePeriode.size} invoice",
-                            color = Color(0xFFE3CB91)
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
@@ -260,7 +267,7 @@ fun LaporanPenjualanScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(
@@ -285,7 +292,7 @@ fun LaporanPenjualanScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AccessColors.Green,
-                        contentColor = Color.White
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text("Unduh laporan Excel")
@@ -295,9 +302,9 @@ fun LaporanPenjualanScreen(
             item {
                 Text(
                     text = "Rincian invoice",
-                    color = AccessColors.Ink,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
@@ -313,8 +320,13 @@ fun LaporanPenjualanScreen(
             items(invoicePeriode.distinctBy { it.nomor }) { invoice ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color.White,
-                    shape = RoundedCornerShape(14.dp)
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shape = RoundedCornerShape(14.dp),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    )
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -329,19 +341,33 @@ fun LaporanPenjualanScreen(
                             color = AccessColors.Muted,
                             fontSize = 13.sp
                         )
-                        Text(
-                            text = if (invoice.lunas) {
-                                "Lunas"
-                            } else {
-                                "Piutang · tersisa ${rupiah(invoice.sisaPiutang)}"
-                            },
+                        Surface(
                             color = if (invoice.lunas) {
-                                AccessColors.Green
+                                MaterialTheme.colorScheme.secondaryContainer
                             } else {
-                                Color(0xFF815300)
+                                MaterialTheme.colorScheme.tertiaryContainer
                             },
-                            fontWeight = FontWeight.SemiBold
-                        )
+                            contentColor = if (invoice.lunas) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            },
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = if (invoice.lunas) {
+                                    "Lunas"
+                                } else {
+                                    "Piutang · tersisa ${rupiah(invoice.sisaPiutang)}"
+                                },
+                                modifier = Modifier.padding(
+                                    horizontal = 10.dp,
+                                    vertical = 6.dp
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }

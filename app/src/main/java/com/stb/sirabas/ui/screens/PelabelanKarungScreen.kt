@@ -47,7 +47,8 @@ fun PelabelanKarungScreen(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF123F2E),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = RoundedCornerShape(18.dp)
         ) {
             Column(
@@ -56,17 +57,17 @@ fun PelabelanKarungScreen(
             ) {
                 Text(
                     text = "Batch $kodeBatch",
-                    color = Color(0xFFE3CB91),
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = "$namaProduk · $kemasan",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontSize = 23.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Text("Lot bahan $kodeLot", color = Color.White)
-                Text("Diproduksi $tanggalProduksi", color = Color.White)
+                Text("Lot bahan $kodeLot")
+                Text("Diproduksi $tanggalProduksi")
             }
         }
 
@@ -137,7 +138,7 @@ fun PelabelanKarungScreen(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccessColors.Green,
-                contentColor = Color.White
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text("Cetak label karung ini")
@@ -161,7 +162,7 @@ private fun RingkasanKemasan(
 ) {
     Surface(
         modifier = modifier,
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(

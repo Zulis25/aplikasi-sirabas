@@ -45,7 +45,8 @@ fun PenerimaanTersimpanScreen(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF123F2E),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = RoundedCornerShape(18.dp)
         ) {
             Column(
@@ -54,18 +55,18 @@ fun PenerimaanTersimpanScreen(
             ) {
                 Text(
                     text = "Kode lot bahan masuk",
-                    color = Color(0xFFE3CB91),
+                    color = MaterialTheme.colorScheme.primary,
                     fontSize = 14.sp
                 )
                 Text(
                     text = bahan.kode,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "${bahan.jenis} · ${formatBerat.format(bahan.beratKg)} kg",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontSize = 17.sp
                 )
             }
@@ -89,7 +90,7 @@ fun PenerimaanTersimpanScreen(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccessColors.Green,
-                contentColor = Color.White
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text("Cetak label lot")

@@ -80,26 +80,16 @@ fun BahanBakuScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Bahan Baku Masuk",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AccessColors.Ink
-                    )
-
-                    Text(
-                        text = "Daftar penerimaan beras dan gabah.",
-                        fontSize = 14.sp,
-                        color = AccessColors.Muted
-                    )
-                }
+                SirabasPageHeader(
+                    section = "Produksi",
+                    title = "Bahan baku masuk",
+                    description = "Daftar penerimaan beras dan gabah.",
+                    badge = "Penerimaan"
+                )
             }
 
             if (onTambah != null) {
@@ -107,10 +97,10 @@ fun BahanBakuScreen(
                     Button(
                         onClick = onTambah,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AccessColors.Green,
-                            contentColor = androidx.compose.ui.graphics.Color.White
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Text("+ Tambah bahan masuk")
@@ -130,7 +120,7 @@ fun BahanBakuScreen(
                         Text("Kode, jenis, pemasok, atau daerah")
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = AccessColors.Green,
                         unfocusedBorderColor = AccessColors.Border,
@@ -147,7 +137,7 @@ fun BahanBakuScreen(
                             menuTanggalTerbuka = true
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(
                             text = tanggalTerpilih
@@ -222,7 +212,7 @@ fun BahanBakuScreen(
                             Text(
                                 text = "Coba ubah pencarian atau tanggal.",
                                 color = AccessColors.Muted,
-                                fontSize = 13.sp
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
@@ -252,27 +242,27 @@ private fun BahanBakuCard(
         Text(
             text = "${bahan.kode} · ${bahan.tanggal}",
             color = AccessColors.Muted,
-            fontSize = 12.sp
+            style = MaterialTheme.typography.labelSmall
         )
 
         Text(
             text = bahan.jenis,
             color = AccessColors.Ink,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
         )
 
         Text(
             text = bahan.supplier,
             color = AccessColors.Ink,
-            fontSize = 15.sp,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium
         )
 
         Text(
             text = bahan.asalDaerah,
             color = AccessColors.Muted,
-            fontSize = 13.sp
+            style = MaterialTheme.typography.bodySmall
         )
 
         HorizontalDivider(
@@ -282,6 +272,7 @@ private fun BahanBakuCard(
         Text(
             text = "Berat masuk: ${angkaBahan(bahan.beratKg)} kg",
             color = AccessColors.Green,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold
         )
 
@@ -289,7 +280,7 @@ private fun BahanBakuCard(
             Text(
                 text = "Dicatat oleh: ${bahan.petugas}",
                 color = AccessColors.Muted,
-                fontSize = 12.sp
+                style = MaterialTheme.typography.bodySmall
             )
         }
 
@@ -312,6 +303,7 @@ private fun BahanBakuCard(
         if (detailTerbuka) {
             Surface(
                 color = AccessColors.SoftGreen,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {

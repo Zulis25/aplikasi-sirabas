@@ -112,14 +112,14 @@ fun KartuProdukPenjualan(
 
     OutlinedCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
             containerColor = warna.surface,
             contentColor = warna.onSurface
         )
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -181,13 +181,14 @@ fun KartuProdukPenjualan(
                 ) {
                     Text(
                         text = produk.nama,
-                        fontSize = 16.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
 
                     Text(
                         text = produk.labelKemasan,
-                        color = warna.onSurfaceVariant
+                        color = warna.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
                     )
 
                     Text(
@@ -205,7 +206,7 @@ fun KartuProdukPenjualan(
                             }
                         },
                         color = if (produk.adaStok) warna.primary else warna.onSurfaceVariant,
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -216,6 +217,7 @@ fun KartuProdukPenjualan(
             Text(
                 text = "Harga katalog: Rp${formatAngka.format(produk.hargaKatalog)}" +
                         " / ${produk.satuanTransaksi}",
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
 
@@ -240,6 +242,7 @@ fun KartuProdukPenjualan(
 
             Text(
                 text = "Jumlah (${produk.satuanTransaksi})",
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
 
@@ -316,14 +319,14 @@ fun KartuProdukPenjualan(
                     Text(
                         text = "Subtotal",
                         color = warna.onSurfaceVariant,
-                        fontSize = 12.sp
+                        style = MaterialTheme.typography.labelSmall
                     )
 
                     Text(
                         text = subtotal?.let { "Rp${formatAngka.format(it)}" } ?: "—",
                         color = warna.primary,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 

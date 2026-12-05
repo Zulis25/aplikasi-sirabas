@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +58,7 @@ import androidx.compose.runtime.setValue
 @Composable
 fun LoginScreen(
     onDaftar: () -> Unit = {},
+    isSubmitting: Boolean = false,
     onMasuk: (
         username: String,
         password: String
@@ -90,13 +92,11 @@ fun LoginScreen(
         sudahMencobaMasuk = true
 
         if (
+            !isSubmitting &&
             username.isNotBlank() &&
             password.isNotEmpty()
         ) {
             focusManager.clearFocus()
-
-            // Callback ini nanti dihubungkan ke autentikasi.
-            // Mengisi form tidak otomatis berarti login berhasil.
             onMasuk(
                 username.trim(),
                 password
@@ -196,13 +196,10 @@ fun LoginScreen(
             OutlinedTextField(
                 value = username,
                 onValueChange = {
-                    username = it
-                        .trimStart()
-                        .replaceFirstChar { huruf ->
-                            huruf.uppercaseChar()
-                        }
+                    username = it.trimStart()
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !isSubmitting,
                 label = {
                     Text("Username")
                 },
@@ -249,6 +246,7 @@ fun LoginScreen(
                     password = it
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !isSubmitting,
                 label = {
                     Text("Kata sandi")
                 },
@@ -268,6 +266,7 @@ fun LoginScreen(
                 },
                 trailingIcon = {
                     IconButton(
+                        enabled = !isSubmitting,
                         onClick = {
                             tampilkanPassword =
                                 !tampilkanPassword
@@ -323,6 +322,7 @@ fun LoginScreen(
             // TOMBOL MASUK
             Button(
                 onClick = prosesMasuk,
+                enabled = !isSubmitting,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 54.dp),
@@ -332,8 +332,16 @@ fun LoginScreen(
                     contentColor = Color.White
                 )
             ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.size(10.dp))
+                }
                 Text(
-                    text = "Masuk",
+                    text = if (isSubmitting) "Memeriksa akun..." else "Masuk",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -346,6 +354,7 @@ fun LoginScreen(
             // NAVIGASI KE REGISTER
             TextButton(
                 onClick = onDaftar,
+                enabled = !isSubmitting,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(

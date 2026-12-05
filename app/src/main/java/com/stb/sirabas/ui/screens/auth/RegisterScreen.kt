@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,7 @@ import androidx.compose.runtime.setValue
 @Composable
 fun RegisterScreen(
     onMasuk: () -> Unit = {},
+    isSubmitting: Boolean = false,
     onPendaftaranDiajukan: (
         nama: String,
         username: String,
@@ -96,6 +98,9 @@ fun RegisterScreen(
         nama.isBlank() ->
             "Nama lengkap wajib diisi."
 
+        nama.trim().length > 160 ->
+            "Nama maksimal 160 karakter."
+
         !nama.trim().first().isLetter() ->
             "Nama harus diawali huruf."
 
@@ -106,6 +111,12 @@ fun RegisterScreen(
     val usernameError = when {
         username.isBlank() ->
             "Username wajib diisi."
+
+        username.trim().length < 3 ->
+            "Username minimal 3 karakter."
+
+        username.trim().length > 80 ->
+            "Username maksimal 80 karakter."
 
         !username.first().isLetter() ->
             "Username harus diawali huruf."
@@ -128,16 +139,18 @@ fun RegisterScreen(
     }
 
     // VALIDASI KATA SANDI
-    val passwordValid =
-        password.length >= 8 &&
-                password.any { it.isLetter() } &&
-                password.any { it in '0'..'9' }
+    val passwordError = when {
+        password.length < 8 ||
+                password.none { it.isLetter() } ||
+                password.none { it in '0'..'9' } ->
+            "Minimal 8 karakter, mengandung huruf dan angka."
 
-    val passwordError = if (!passwordValid) {
-        "Minimal 8 karakter, mengandung huruf dan angka."
-    } else {
-        null
+        password.toByteArray(Charsets.UTF_8).size > 72 ->
+            "Kata sandi maksimal 72 byte."
+
+        else -> null
     }
+    val passwordValid = passwordError == null
 
     val konfirmasiError = when {
         konfirmasi.isEmpty() ->
@@ -160,20 +173,19 @@ fun RegisterScreen(
     val ajukan: () -> Unit = {
         pernahDikirim = true
 
-        if (formValid && whatsappNormal != null) {
-            val typedPassword = password
-            focusManager.clearFocus()
+        whatsappNormal
+            ?.takeIf { !isSubmitting && formValid }
+            ?.let { nomorNormal ->
+                val typedPassword = password
+                focusManager.clearFocus()
 
-            password = ""
-            konfirmasi = ""
-
-            onPendaftaranDiajukan(
-                kapitalAwal(nama.trim()),
-                kapitalAwal(username.trim()),
-                whatsappNormal,
-                typedPassword
-            )
-        }
+                onPendaftaranDiajukan(
+                    kapitalAwal(nama.trim()),
+                    username.trim(),
+                    nomorNormal,
+                    typedPassword
+                )
+            }
     }
 
     AccessPage(
@@ -195,6 +207,7 @@ fun RegisterScreen(
             onValueChange = {
                 nama = kapitalAwal(it.trimStart())
             },
+            enabled = !isSubmitting,
             placeholder = "Contoh: Budi Santoso",
             error = namaError.takeIf {
                 pernahDikirim || nama.isNotEmpty()
@@ -215,15 +228,17 @@ fun RegisterScreen(
             label = "Username",
             value = username,
             onValueChange = {
-                username = kapitalAwal(it.trimStart())
+                username = it.trimStart()
             },
+            enabled = !isSubmitting,
             placeholder = "Contoh: Budi_01",
             error = usernameError.takeIf {
                 pernahDikirim || username.isNotEmpty()
             },
-            helper = "Awalan kapital; gunakan huruf, angka, " +
-                    "atau garis bawah.",
+            helper = "Gunakan huruf, angka, atau garis bawah; " +
+                    "tanpa spasi.",
             keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Next
             ),
@@ -240,6 +255,7 @@ fun RegisterScreen(
             onValueChange = {
                 whatsapp = it
             },
+            enabled = !isSubmitting,
             placeholder = "Contoh: 081234567890",
             error = whatsappError.takeIf {
                 pernahDikirim
@@ -286,6 +302,7 @@ fun RegisterScreen(
             onValueChange = {
                 password = it
             },
+            enabled = !isSubmitting,
             placeholder = "Masukkan kata sandi",
             error = passwordError.takeIf {
                 pernahDikirim
@@ -293,8 +310,7 @@ fun RegisterScreen(
             helper = if (passwordValid) {
                 "Syarat huruf, angka, dan panjang sudah terpenuhi."
             } else {
-                "Minimal 8 karakter dengan huruf dan angka. " +
-                        "Simbol boleh digunakan."
+                passwordError ?: "Minimal 8 karakter dengan huruf dan angka."
             },
             visualTransformation = if (lihatPassword) {
                 VisualTransformation.None
@@ -314,6 +330,7 @@ fun RegisterScreen(
                 PasswordEye(
                     visible = lihatPassword,
                     fieldName = "kata sandi",
+                    enabled = !isSubmitting,
                     onClick = {
                         lihatPassword = !lihatPassword
                     }
@@ -327,6 +344,7 @@ fun RegisterScreen(
             onValueChange = {
                 konfirmasi = it
             },
+            enabled = !isSubmitting,
             placeholder = "Ulangi kata sandi",
             error = konfirmasiError.takeIf {
                 pernahDikirim || konfirmasi.isNotEmpty()
@@ -349,6 +367,7 @@ fun RegisterScreen(
                 PasswordEye(
                     visible = lihatKonfirmasi,
                     fieldName = "konfirmasi kata sandi",
+                    enabled = !isSubmitting,
                     onClick = {
                         lihatKonfirmasi = !lihatKonfirmasi
                     }
@@ -358,6 +377,7 @@ fun RegisterScreen(
 
         Button(
             onClick = ajukan,
+            enabled = !isSubmitting,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp),
@@ -367,14 +387,29 @@ fun RegisterScreen(
                 contentColor = Color.White
             )
         ) {
+            if (isSubmitting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+                androidx.compose.foundation.layout.Spacer(
+                    Modifier.size(10.dp)
+                )
+            }
             Text(
-                text = "Ajukan pendaftaran",
+                text = if (isSubmitting) {
+                    "Mengirim pendaftaran..."
+                } else {
+                    "Ajukan pendaftaran"
+                },
                 fontWeight = FontWeight.SemiBold
             )
         }
 
         TextButton(
             onClick = onMasuk,
+            enabled = !isSubmitting,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
@@ -392,6 +427,7 @@ private fun RegistrationField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
+    enabled: Boolean = true,
     error: String? = null,
     helper: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -413,6 +449,7 @@ private fun RegistrationField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
+            enabled = enabled,
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics {
@@ -462,9 +499,13 @@ private fun RegistrationField(
 private fun PasswordEye(
     visible: Boolean,
     fieldName: String,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    IconButton(onClick = onClick) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled
+    ) {
         Icon(
             painter = painterResource(
                 if (visible) {

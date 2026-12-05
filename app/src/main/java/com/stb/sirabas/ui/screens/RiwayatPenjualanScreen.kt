@@ -2,24 +2,35 @@ package com.stb.sirabas.ui.screens
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.stb.sirabas.data.repository.ApiResult
 import com.stb.sirabas.ui.theme.SIRABASTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.math.BigInteger
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -30,7 +41,9 @@ data class PembayaranInvoiceUi(
     val waktu: String,
     val nominal: Long,
     val metode: String,
-    val buktiTransfer: Uri? = null
+    val buktiTransfer: Uri? = null,
+    val paymentId: Long? = null,
+    val buktiTransferTersedia: Boolean = false
 )
 
 data class InvoicePenjualanUi(
@@ -56,6 +69,28 @@ data class InvoicePenjualanUi(
         get() = sisaPiutang == BigInteger.ZERO
 }
 
+private fun decodePaymentProof(bytes: ByteArray): Bitmap? {
+    val bounds = BitmapFactory.Options().apply {
+        inJustDecodeBounds = true
+    }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+    val maxDimension = maxOf(bounds.outWidth, bounds.outHeight)
+    var sampleSize = 1
+    while (maxDimension / sampleSize > 1600) {
+        sampleSize *= 2
+    }
+    return BitmapFactory.decodeByteArray(
+        bytes,
+        0,
+        bytes.size,
+        BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+        }
+    )
+}
+
 @Composable
 fun RiwayatPenjualanScreen(
     daftarInvoice: List<InvoicePenjualanUi>,
@@ -64,6 +99,9 @@ fun RiwayatPenjualanScreen(
     teleponPt: String,
     onUnduhGambar: ((InvoicePenjualanUi) -> Unit)? = null,
     onCetak: ((InvoicePenjualanUi) -> Unit)? = null,
+    onUnggahBuktiTransfer: (String, Long, Uri) -> Unit = { _, _, _ -> },
+    onAmbilBuktiTransfer: suspend (String, Long) -> ApiResult<ByteArray> =
+        { _, _ -> ApiResult.Error("Bukti transfer tidak tersedia.") },
     onInvoiceDiperbarui: (InvoicePenjualanUi) -> Unit
 ) {
     val context = LocalContext.current
@@ -76,9 +114,12 @@ fun RiwayatPenjualanScreen(
     var nomorTerpilih by rememberSaveable { mutableStateOf<String?>(null) }
     var halaman by rememberSaveable { mutableStateOf("detail") }
     var pesan by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     // Ambil invoice terbaru dari daftar yang juga dipakai oleh laporan.
     val invoice = daftarInvoice.firstOrNull { it.nomor == nomorTerpilih }
+    var buktiTampil by remember(invoice?.nomor) { mutableStateOf<Bitmap?>(null) }
+    var sedangMemuatBukti by remember(invoice?.nomor) { mutableStateOf(false) }
 
     fun rupiah(nilai: Number): String = "Rp${formatAngka.format(nilai)}"
 
@@ -93,17 +134,56 @@ fun RiwayatPenjualanScreen(
     BackHandler(enabled = invoice != null) { kembali() }
 
     if (pesan != null) {
-        AlertDialog(
-            onDismissRequest = { pesan = null },
-            title = { Text("Pemberitahuan") },
-            text = { Text(pesan.orEmpty()) },
-            confirmButton = {
-                TextButton(onClick = { pesan = null }) { Text("Tutup") }
-            }
+        DialogPesanSirabas(
+            judul = "Pemberitahuan",
+            pesan = pesan.orEmpty(),
+            onTutup = { pesan = null }
         )
     }
 
     if (invoice != null) {
+        fun lihatBuktiTransfer(pembayaran: PembayaranInvoiceUi) {
+            val uri = pembayaran.buktiTransfer
+            if (uri != null && !pembayaran.buktiTransferTersedia) {
+                val intent = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "image/*")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                try {
+                    context.startActivity(intent)
+                } catch (_: ActivityNotFoundException) {
+                    pesan = "Aplikasi pembuka gambar tidak tersedia."
+                } catch (_: SecurityException) {
+                    pesan = "Akses ke bukti transfer sudah berakhir."
+                }
+                return
+            }
+
+            val paymentId = pembayaran.paymentId
+            if (paymentId == null || !pembayaran.buktiTransferTersedia) {
+                pesan = "Bukti transfer belum tersedia."
+                return
+            }
+
+            scope.launch {
+                buktiTampil = null
+                sedangMemuatBukti = true
+                when (val result = onAmbilBuktiTransfer(invoice.nomor, paymentId)) {
+                    is ApiResult.Success -> {
+                        val bitmap = withContext(Dispatchers.IO) {
+                            decodePaymentProof(result.data)
+                        }
+                        if (bitmap == null) {
+                            pesan = "Bukti transfer tidak dapat ditampilkan."
+                        } else {
+                            buktiTampil = bitmap
+                        }
+                    }
+                    is ApiResult.Error -> pesan = result.message
+                }
+                sedangMemuatBukti = false
+            }
+        }
+
         when (halaman) {
             "bayar" -> {
                 fun simpan(nominal: Long, metode: String, bukti: Uri?) {
@@ -167,7 +247,7 @@ fun RiwayatPenjualanScreen(
                 ) {
                     LazyColumn(
                         contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         item {
                             SirabasBackButton(
@@ -176,22 +256,33 @@ fun RiwayatPenjualanScreen(
                             )
                         }
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(
-                                    "Riwayat pembayaran",
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text("${invoice.nomor} · ${invoice.pelanggan}")
-                                HorizontalDivider()
-                            }
+                            SirabasPageHeader(
+                                section = "Invoice",
+                                title = "Riwayat pembayaran",
+                                description = "${invoice.nomor} · ${invoice.pelanggan}",
+                                badge = "Pembayaran"
+                            )
                         }
                         item {
-                            Text(
-                                "Sudah dibayar ${rupiah(invoice.jumlahDibayar)}",
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text("Sisa piutang ${rupiah(invoice.sisaPiutang)}")
+                            AccessCard {
+                                Text(
+                                    text = "Sudah dibayar",
+                                    color = warna.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Text(
+                                    text = rupiah(invoice.jumlahDibayar),
+                                    color = warna.primary,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                HorizontalDivider(color = warna.outlineVariant)
+                                Text(
+                                    text = "Sisa piutang ${rupiah(invoice.sisaPiutang)}",
+                                    color = warna.onSurface,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
                         }
 
                         if (saldoAwal.signum() > 0) {
@@ -207,40 +298,67 @@ fun RiwayatPenjualanScreen(
                         if (invoice.jumlahDibayar == 0L &&
                             invoice.riwayatPembayaran.isEmpty()
                         ) {
-                            item { Text("Belum ada pembayaran untuk invoice ini.") }
+                            item {
+                                AccessCard {
+                                    Text(
+                                        text = "Belum ada pembayaran untuk invoice ini.",
+                                        color = warna.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
                         }
 
                         items(invoice.riwayatPembayaran.asReversed()) { bayar ->
-                            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                            OutlinedCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
                                 Column(
                                     modifier = Modifier.padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Text(
-                                        rupiah(bayar.nominal),
-                                        fontWeight = FontWeight.Bold
+                                        text = rupiah(bayar.nominal),
+                                        color = warna.primary,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
                                     )
-                                    Text(bayar.metode)
-                                    Text(bayar.waktu, color = warna.onSurfaceVariant)
+                                    Text(
+                                        text = bayar.metode,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Text(
+                                        text = bayar.waktu,
+                                        color = warna.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
 
-                                    bayar.buktiTransfer?.let { uri ->
+                                    if (
+                                        bayar.buktiTransfer != null ||
+                                        bayar.buktiTransferTersedia
+                                    ) {
                                         TextButton(
-                                            onClick = {
-                                                val intent = Intent(Intent.ACTION_VIEW)
-                                                    .setDataAndType(uri, "image/*")
-                                                    .addFlags(
-                                                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                                    )
-                                                try {
-                                                    context.startActivity(intent)
-                                                } catch (_: ActivityNotFoundException) {
-                                                    pesan = "Aplikasi pembuka gambar tidak tersedia."
-                                                } catch (_: SecurityException) {
-                                                    pesan = "Akses ke bukti transfer sudah berakhir."
-                                                }
-                                            }
+                                            onClick = { lihatBuktiTransfer(bayar) }
                                         ) {
                                             Text("Lihat bukti transfer")
+                                        }
+                                    }
+                                    if (
+                                        bayar.buktiTransfer != null &&
+                                        bayar.paymentId != null &&
+                                        !bayar.buktiTransferTersedia
+                                    ) {
+                                        TextButton(
+                                            onClick = {
+                                                onUnggahBuktiTransfer(
+                                                    invoice.nomor,
+                                                    bayar.paymentId,
+                                                    bayar.buktiTransfer
+                                                )
+                                            }
+                                        ) {
+                                            Text("Simpan bukti ke server")
                                         }
                                     }
                                 }
@@ -264,6 +382,13 @@ fun RiwayatPenjualanScreen(
                     teleponPt = teleponPt,
                     onGagal = { pesan = it }
                 )
+                val buktiStruk = invoice.riwayatPembayaran
+                    .asReversed()
+                    .firstOrNull { pembayaran ->
+                        pembayaran.metode.contains("transfer", ignoreCase = true) &&
+                                (pembayaran.buktiTransfer != null ||
+                                        pembayaran.buktiTransferTersedia)
+                    }
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -274,6 +399,36 @@ fun RiwayatPenjualanScreen(
                             onClick = { kembali() },
                             label = "Kembali ke penjualan"
                         )
+
+                        if (buktiStruk != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                TextButton(
+                                    onClick = { lihatBuktiTransfer(buktiStruk) }
+                                ) {
+                                    Text("Lihat bukti transfer")
+                                }
+                                if (
+                                    buktiStruk.buktiTransfer != null &&
+                                    buktiStruk.paymentId != null &&
+                                    !buktiStruk.buktiTransferTersedia
+                                ) {
+                                    TextButton(
+                                        onClick = {
+                                            onUnggahBuktiTransfer(
+                                                invoice.nomor,
+                                                buktiStruk.paymentId,
+                                                buktiStruk.buktiTransfer
+                                            )
+                                        }
+                                    ) {
+                                        Text("Simpan ke server")
+                                    }
+                                }
+                            }
+                        }
 
                         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                             DetailInvoiceScreen(
@@ -322,6 +477,55 @@ fun RiwayatPenjualanScreen(
                                 }
                             }
                         }
+
+                        if (sedangMemuatBukti || buktiTampil != null) {
+                            Dialog(
+                                onDismissRequest = {
+                                    if (!sedangMemuatBukti) buktiTampil = null
+                                }
+                            ) {
+                                Surface(
+                                    modifier = Modifier.widthIn(max = 520.dp),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = warna.surface,
+                                    contentColor = warna.onSurface
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Text(
+                                            text = "Bukti transfer",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        if (sedangMemuatBukti) {
+                                            CircularProgressIndicator()
+                                        } else {
+                                            buktiTampil?.let { bitmap ->
+                                                Image(
+                                                    bitmap = bitmap.asImageBitmap(),
+                                                    contentDescription = "Foto bukti transfer",
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(max = 520.dp),
+                                                    contentScale = ContentScale.Fit
+                                                )
+                                            }
+                                        }
+                                        TextButton(
+                                            onClick = { buktiTampil = null },
+                                            modifier = Modifier.align(Alignment.End),
+                                            enabled = !sedangMemuatBukti
+                                        ) {
+                                            Text("Tutup")
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -350,12 +554,15 @@ fun RiwayatPenjualanScreen(
     ) {
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Text("Penjualan", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider()
+                SirabasPageHeader(
+                    section = "Penjualan",
+                    title = "Riwayat penjualan",
+                    description = "Cari invoice dan pantau status pembayaran.",
+                    badge = "Invoice"
+                )
             }
 
             item {
@@ -385,10 +592,17 @@ fun RiwayatPenjualanScreen(
 
             if (invoiceTampil.isEmpty()) {
                 item {
+                    AccessCard {
                     Text(
-                        if (daftarInvoice.isEmpty()) "Belum ada invoice penjualan."
-                        else "Tidak ada invoice yang cocok."
+                        text = if (daftarInvoice.isEmpty()) {
+                            "Belum ada invoice penjualan."
+                        } else {
+                            "Tidak ada invoice yang cocok."
+                        },
+                        color = warna.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
                     )
+                    }
                 }
             }
 
@@ -398,23 +612,54 @@ fun RiwayatPenjualanScreen(
                         nomorTerpilih = item.nomor
                         halaman = "detail"
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(item.pelanggan, fontWeight = FontWeight.Bold)
                         Text(
-                            "${item.nomor} · ${item.tanggal}",
-                            color = warna.onSurfaceVariant
-                        )
-                        Text("Total ${rupiah(item.total)}")
-                        Text(
-                            text = if (item.lunas) "Lunas"
-                            else "Piutang · tersisa ${rupiah(item.sisaPiutang)}",
+                            text = item.pelanggan,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
+                        Text(
+                            text = "${item.nomor} · ${item.tanggal}",
+                            color = warna.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            text = "Total ${rupiah(item.total)}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Surface(
+                            color = if (item.lunas) {
+                                warna.secondaryContainer
+                            } else {
+                                warna.tertiaryContainer
+                            },
+                            contentColor = if (item.lunas) {
+                                warna.onSecondaryContainer
+                            } else {
+                                warna.onTertiaryContainer
+                            },
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = if (item.lunas) {
+                                    "Lunas"
+                                } else {
+                                    "Piutang · tersisa ${rupiah(item.sisaPiutang)}"
+                                },
+                                modifier = Modifier.padding(
+                                    horizontal = 10.dp,
+                                    vertical = 6.dp
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }

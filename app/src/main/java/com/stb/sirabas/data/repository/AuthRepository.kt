@@ -7,6 +7,9 @@ import com.stb.sirabas.data.remote.RegisterResponse
 import com.stb.sirabas.data.remote.SirabasApi
 import com.stb.sirabas.data.remote.TokenManager
 import com.stb.sirabas.data.remote.UserProfileDto
+import kotlinx.coroutines.CancellationException
+import org.json.JSONException
+import org.json.JSONObject
 
 sealed class AuthResult<out T> {
     data class Success<T>(val data: T) : AuthResult<T>()
@@ -20,6 +23,7 @@ class AuthRepository(
 ) {
 
     suspend fun login(username: String, password: String): AuthResult<UserProfileDto> {
+        var tokenSaved = false
         return try {
             val response = api.login(LoginRequest(username = username.trim(), password = password))
             if (!response.isSuccessful) {
@@ -27,12 +31,12 @@ class AuthRepository(
                 return if (statusCode == 403) {
                     AuthResult.PendingActivation
                 } else {
-                    val err = response.errorBody()?.string().orEmpty()
                     AuthResult.Error(
-                        message = if (err.contains("Username atau kata sandi", ignoreCase = true)) {
-                            "Username atau kata sandi tidak sesuai."
-                        } else {
-                            "Login gagal ($statusCode)"
+                        message = when (statusCode) {
+                            401 -> "Username atau kata sandi tidak sesuai."
+                            429 -> "Terlalu banyak percobaan login. Coba lagi beberapa saat."
+                            422 -> "Username atau kata sandi belum diisi dengan benar."
+                            else -> "Login gagal. Periksa koneksi lalu coba lagi."
                         },
                         statusCode = statusCode
                     )
@@ -45,10 +49,12 @@ class AuthRepository(
             }
 
             tokenManager.saveToken(token)
+            tokenSaved = true
 
-            // Fetch profile after login
             val profileResponse = api.me()
             if (!profileResponse.isSuccessful) {
+                tokenManager.clearToken()
+                tokenSaved = false
                 if (profileResponse.code() == 403) {
                     return AuthResult.PendingActivation
                 }
@@ -56,11 +62,19 @@ class AuthRepository(
             }
 
             val profile = profileResponse.body()
-                ?: return AuthResult.Error("Data profil tidak ditemukan.")
+            if (profile == null) {
+                tokenManager.clearToken()
+                tokenSaved = false
+                return AuthResult.Error("Data profil tidak ditemukan.")
+            }
 
             AuthResult.Success(profile)
+        } catch (e: CancellationException) {
+            if (tokenSaved) tokenManager.clearToken()
+            throw e
         } catch (e: Exception) {
-            AuthResult.Error("Gagal terhubung ke server: ${e.localizedMessage}")
+            if (tokenSaved) tokenManager.clearToken()
+            AuthResult.Error("Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.")
         }
     }
 
@@ -90,11 +104,30 @@ class AuthRepository(
                     AuthResult.Error("Pendaftaran berhasil tetapi data server kosong.")
                 }
             } else {
-                val err = response.errorBody()?.string().orEmpty()
-                AuthResult.Error("Pendaftaran gagal (${response.code()}): $err", response.code())
+                val statusCode = response.code()
+                val detail = response.errorBody()?.string()?.let(::parseErrorDetail)
+                val message = when (statusCode) {
+                    409 -> "Username sudah digunakan. Pilih username lain."
+                    422 -> detail ?: "Periksa kembali data pendaftaran Anda."
+                    else -> "Pendaftaran gagal. Periksa koneksi lalu coba lagi."
+                }
+                AuthResult.Error(message, statusCode)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            AuthResult.Error("Gagal terhubung ke server: ${e.localizedMessage}")
+            AuthResult.Error("Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.")
+        }
+    }
+
+    private fun parseErrorDetail(body: String): String? {
+        return try {
+            when (val detail = JSONObject(body).opt("detail")) {
+                is String -> detail.takeIf { it.isNotBlank() }
+                else -> null
+            }
+        } catch (_: JSONException) {
+            null
         }
     }
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stb.sirabas.ui.theme.SIRABASTheme
+import com.stb.sirabas.ui.theme.UkuranTeks
 
 data class ProfilAkunUi(
     val namaLengkap: String,
@@ -44,9 +46,11 @@ fun AkunScreen(
     profil: ProfilAkunUi,
     bahasa: String,
     modeGelap: Boolean,
+    ukuranTeks: UkuranTeks,
     onEditProfil: () -> Unit,
     onPilihBahasa: () -> Unit,
     onUbahModeGelap: (Boolean) -> Unit,
+    onUbahUkuranTeks: (UkuranTeks) -> Unit,
     onTentang: () -> Unit,
     onKeluar: () -> Unit
 ) {
@@ -57,20 +61,34 @@ fun AkunScreen(
             .fillMaxSize()
             .background(warna.background)
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "Akun",
-            color = warna.onBackground,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = "SIRABAS  /  AKUN",
+                color = warna.primary,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp
+            )
+            Text(
+                text = "Profil & pengaturan",
+                color = warna.onBackground,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Kelola informasi akun dan preferensi tampilan.",
+                color = warna.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF123F2E),
-            contentColor = Color.White,
+            color = warna.primaryContainer,
+            contentColor = warna.onPrimaryContainer,
             shape = RoundedCornerShape(18.dp)
         ) {
             Column(
@@ -79,15 +97,19 @@ fun AkunScreen(
             ) {
                 Text(
                     text = profil.role,
-                    color = Color(0xFFE3CB91),
+                    color = warna.onPrimaryContainer.copy(alpha = 0.78f),
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = profil.namaLengkap,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
                 )
-                Text("@${profil.username}")
+                Text(
+                    text = "@${profil.username}",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
 
@@ -133,6 +155,39 @@ fun AkunScreen(
 
             HorizontalDivider()
 
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Ukuran teks",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Sesuaikan agar lebih nyaman dibaca.",
+                    color = warna.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    UkuranTeks.values().forEach { pilihan ->
+                        FilterChip(
+                            selected = ukuranTeks == pilihan,
+                            onClick = { onUbahUkuranTeks(pilihan) },
+                            modifier = Modifier.weight(1f),
+                            label = {
+                                Text(
+                                    text = pilihan.label,
+                                    maxLines = 1
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider()
+
             BarisPilihanAkun(
                 judul = "Tentang aplikasi",
                 nilai = "SIRABAS",
@@ -155,14 +210,17 @@ private fun KartuAkun(
     judul: String,
     isi: @Composable ColumnScope.() -> Unit
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp)
+    ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = judul,
-                fontSize = 18.sp,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
             isi()
@@ -176,9 +234,9 @@ private fun DetailAkun(label: String, nilai: String) {
         Text(
             text = label,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp
+            style = MaterialTheme.typography.labelSmall
         )
-        Text(text = nilai, fontSize = 16.sp)
+        Text(text = nilai, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -228,9 +286,11 @@ private fun AkunProduksiPreview() {
             ),
             bahasa = "Bahasa Indonesia",
             modeGelap = false,
+            ukuranTeks = UkuranTeks.STANDAR,
             onEditProfil = {},
             onPilihBahasa = {},
             onUbahModeGelap = {},
+            onUbahUkuranTeks = {},
             onTentang = {},
             onKeluar = {}
         )

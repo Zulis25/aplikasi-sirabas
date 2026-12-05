@@ -1,11 +1,16 @@
 package com.stb.sirabas.data.remote
 
+import okhttp3.MultipartBody
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.Multipart
+import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Streaming
 
 interface SirabasApi {
 
@@ -70,7 +75,7 @@ interface SirabasApi {
     @POST("invoices")
     suspend fun createInvoice(
         @Body body: InvoiceRequest
-    ): Response<Map<String, Any>>
+    ): Response<InvoiceCreatedDto>
 
     @GET("invoices")
     suspend fun getInvoices(): Response<List<InvoiceDto>>
@@ -84,7 +89,22 @@ interface SirabasApi {
     suspend fun addPayment(
         @Path("nomor") nomor: String,
         @Body body: PaymentRequest
+    ): Response<PaymentCreatedDto>
+
+    @Multipart
+    @POST("invoices/{nomor}/payments/{paymentId}/proof")
+    suspend fun uploadPaymentProof(
+        @Path("nomor") nomor: String,
+        @Path("paymentId") paymentId: Long,
+        @Part file: MultipartBody.Part
     ): Response<Map<String, Any>>
+
+    @Streaming
+    @GET("invoices/{nomor}/payments/{paymentId}/proof")
+    suspend fun getPaymentProof(
+        @Path("nomor") nomor: String,
+        @Path("paymentId") paymentId: Long
+    ): Response<ResponseBody>
 
     @POST("invoices/{nomor}/ship")
     suspend fun shipInvoice(

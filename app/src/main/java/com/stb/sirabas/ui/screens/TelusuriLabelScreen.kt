@@ -62,8 +62,8 @@ fun TelusuriLabelScreen(karung: JejakKarungUi) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF123F2E),
-            contentColor = Color.White
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -71,7 +71,7 @@ fun TelusuriLabelScreen(karung: JejakKarungUi) {
             ) {
                 Text(
                     text = "Kode karung",
-                    color = Color(0xFFE3CB91),
+                    color = MaterialTheme.colorScheme.primary,
                     fontSize = 13.sp
                 )
                 Text(
@@ -85,7 +85,7 @@ fun TelusuriLabelScreen(karung: JejakKarungUi) {
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
                         text = if (pengiriman == null) {
@@ -97,7 +97,7 @@ fun TelusuriLabelScreen(karung: JejakKarungUi) {
                             horizontal = 10.dp,
                             vertical = 4.dp
                         ),
-                        color = AccessColors.Green,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -142,7 +142,8 @@ fun TelusuriLabelScreen(karung: JejakKarungUi) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = Color.White
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -173,7 +174,8 @@ private fun KartuJejakKarung(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = androidx.compose.foundation.BorderStroke(
             1.dp, AccessColors.Border
         )

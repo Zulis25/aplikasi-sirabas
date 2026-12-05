@@ -43,22 +43,22 @@ fun HasilPindaiKarungScreen(
         StatusPindaiKarung.SESUAI -> {
             judul = "Karung sesuai"
             pesan = "Karung ini sudah tercatat dan dapat dinaikkan ke angkutan."
-            warnaLatar = Color(0xFFE3F1E8)
-            warnaTeks = Color(0xFF174E39)
+            warnaLatar = MaterialTheme.colorScheme.secondaryContainer
+            warnaTeks = MaterialTheme.colorScheme.onSecondaryContainer
         }
 
         StatusPindaiKarung.VARIAN_SALAH -> {
             judul = "Varian tidak sesuai"
             pesan = "Sisihkan karung ini. Ambil karung sesuai pesanan lalu pindai labelnya."
-            warnaLatar = Color(0xFFFBE9E6)
-            warnaTeks = Color(0xFF8B3027)
+            warnaLatar = MaterialTheme.colorScheme.errorContainer
+            warnaTeks = MaterialTheme.colorScheme.onErrorContainer
         }
 
         StatusPindaiKarung.SUDAH_DIPINDAI -> {
             judul = "Karung sudah dipindai"
             pesan = "Kode ini sudah tercatat pada pesanan ini. Lanjutkan dengan karung berikutnya."
-            warnaLatar = Color(0xFFFFF1D6)
-            warnaTeks = Color(0xFF70500D)
+            warnaLatar = MaterialTheme.colorScheme.tertiaryContainer
+            warnaTeks = MaterialTheme.colorScheme.onTertiaryContainer
         }
     }
 
@@ -127,7 +127,7 @@ fun HasilPindaiKarungScreen(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AccessColors.Green,
-                    contentColor = Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text("Pindai karung berikutnya")

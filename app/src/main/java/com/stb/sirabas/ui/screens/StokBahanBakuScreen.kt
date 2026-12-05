@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,373 +69,428 @@ fun StokBahanBakuScreen(
         color = warna.background,
         contentColor = warna.onBackground
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            item {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Stok Gudang",
-                        color = warna.onBackground,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        text = "Pantau bahan baku dan hasil produksi.",
-                        color = warna.onSurfaceVariant,
-                        fontSize = 14.sp
-                    )
-
-                    HorizontalDivider(
-                        color = warna.outlineVariant
-                    )
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    pilihanKategori.forEach { pilihan ->
-                        FilterChip(
-                            selected = kategori == pilihan,
-                            onClick = {
-                                kategori = pilihan
-                            },
-                            label = {
-                                Text(pilihan)
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor =
-                                    warna.secondaryContainer,
-                                selectedLabelColor =
-                                    warna.onSecondaryContainer
-                            )
-                        )
-                    }
-                }
-            }
-
-            if (kategori == "Semua") {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
                 item {
-                    Surface(
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = warna.primaryContainer,
-                        contentColor = warna.onPrimaryContainer
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
-                                text = "Stok bahan baku tersedia",
-                                fontSize = 14.sp
-                            )
-
-                            Text(
-                                text = stokTersediaKg?.let {
-                                    kg(it)
-                                } ?: "Saldo belum tersedia",
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (
-                kategori == "Semua" ||
-                kategori == "Hasil utama"
-            ) {
-                item {
-                    JudulBagianGudang("Stok hasil utama")
-                }
-
-                if (kelompokUtama.isEmpty()) {
-                    item {
-                        PesanKosongGudang(
-                            "Belum ada hasil utama tercatat."
-                        )
-                    }
-                } else {
-                    items(
-                        items = kelompokUtama.values.toList()
-                    ) { barisProduk ->
-                        val produk = barisProduk.first()
-
-                        val totalKg = barisProduk.fold(
-                            BigDecimal.ZERO
-                        ) { total, baris ->
-                            total + baris.beratKg
-                        }
-
-                        AccessCard {
-                            Text(
-                                text = "${produk.namaProduk} · " +
-                                        produk.kemasan,
-                                color = warna.onSurface,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Text(
-                                text = kg(totalKg),
+                                text = "SIRABAS  /  PRODUKSI",
                                 color = warna.primary,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            HorizontalDivider(
-                                color = warna.outlineVariant
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 1.sp
                             )
 
                             Text(
-                                text = rincianKemasanGudang(
-                                    totalKg = totalKg,
-                                    kemasan = produk.kemasan
-                                ),
-                                color = warna.onSurfaceVariant,
-                                fontSize = 14.sp,
-                                lineHeight = 21.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (
-                kategori == "Semua" ||
-                kategori == "Hasil samping"
-            ) {
-                item {
-                    JudulBagianGudang("Stok hasil samping")
-                }
-
-                if (kelompokSamping.isEmpty()) {
-                    item {
-                        PesanKosongGudang(
-                            "Belum ada hasil samping tercatat."
-                        )
-                    }
-                } else {
-                    items(
-                        items = kelompokSamping.values.toList()
-                    ) { barisProduk ->
-                        val totalKg = barisProduk.fold(
-                            BigDecimal.ZERO
-                        ) { total, baris ->
-                            total + baris.beratKg
-                        }
-
-                        AccessCard {
-                            Text(
-                                text = barisProduk.first().namaProduk,
-                                color = warna.onSurface,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Text(
-                                text = kg(totalKg),
-                                color = warna.primary,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Text(
-                                text = "Dicatat berdasarkan berat (kg)",
-                                color = warna.onSurfaceVariant,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (
-                kategori == "Semua" ||
-                kategori == "Riwayat penerimaan"
-            ) {
-                item {
-                    JudulBagianGudang(
-                        "Riwayat penerimaan bahan baku"
-                    )
-                }
-
-                if (penerimaanBaru.isEmpty()) {
-                    item {
-                        PesanKosongGudang(
-                            "Belum ada penerimaan bahan baku."
-                        )
-                    }
-                } else {
-                    items(
-                        items = penerimaanBaru.distinctBy { it.kode }.sortedByDescending {
-                            it.tanggal
-                        }
-                    ) { bahan ->
-                        val sisa = bahan.sisaKg ?: sisaLotKg(
-                            bahan,
-                            batchProduksi
-                        ).toDouble()
-
-                        AccessCard {
-                            Text(
-                                text = "${bahan.kode} · ${bahan.tanggal}",
-                                color = warna.onSurfaceVariant,
-                                fontSize = 13.sp
-                            )
-
-                            Text(
-                                text = bahan.jenis,
-                                color = warna.onSurface,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Text(
-                                text = bahan.supplier,
-                                color = warna.onSurface,
+                                text = "Stok gudang",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = warna.onBackground,
                                 fontWeight = FontWeight.SemiBold
                             )
 
-                            if (bahan.asalDaerah.isNotBlank()) {
-                                Text(
-                                    text = bahan.asalDaerah,
-                                    color = warna.onSurfaceVariant
-                                )
-                            }
-
-                            HorizontalDivider(
-                                color = warna.outlineVariant
-                            )
-
                             Text(
-                                text = "Berat diterima: ${kg(bahan.beratKg)}",
-                                color = warna.onSurface
+                                text = "Ringkasan bahan baku dan hasil produksi",
+                                color = warna.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
                             )
+                        }
 
+                        Surface(
+                            color = warna.secondaryContainer,
+                            contentColor = warna.onSecondaryContainer,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
                             Text(
-                                text = "Sisa lot: ${kg(sisa)}",
-                                color = warna.primary,
-                                fontWeight = FontWeight.Bold
+                                text = "GUDANG",
+                                modifier = Modifier.padding(
+                                    horizontal = 10.dp,
+                                    vertical = 7.dp
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
                 }
-            }
 
-            if (
-                kategori == "Semua" ||
-                kategori == "Riwayat produksi"
-            ) {
                 item {
-                    JudulBagianGudang("Riwayat produksi")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        pilihanKategori.forEach { pilihan ->
+                            FilterChip(
+                                selected = kategori == pilihan,
+                                onClick = {
+                                    kategori = pilihan
+                                },
+                                label = {
+                                    Text(pilihan)
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor =
+                                        warna.secondaryContainer,
+                                    selectedLabelColor =
+                                        warna.onSecondaryContainer
+                                )
+                            )
+                        }
+                    }
                 }
 
-                if (batchProduksi.isEmpty()) {
+                if (kategori == "Semua") {
                     item {
-                        PesanKosongGudang(
-                            "Belum ada produksi tercatat."
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = warna.primaryContainer,
+                            contentColor = warna.onPrimaryContainer
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "STOK BAHAN BAKU",
+                                    color = warna.onPrimaryContainer.copy(alpha = 0.78f),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Text(
+                                    text = stokTersediaKg?.let {
+                                        kg(it)
+                                    } ?: "Saldo belum tersedia",
+                                    color = warna.onPrimaryContainer,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                HorizontalDivider(
+                                    color = warna.onPrimaryContainer.copy(alpha = 0.18f)
+                                )
+
+                                Text(
+                                    text = "Bahan baku tersedia untuk proses produksi",
+                                    color = warna.onPrimaryContainer.copy(alpha = 0.78f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (
+                    kategori == "Semua" ||
+                    kategori == "Hasil utama"
+                ) {
+                    item {
+                        JudulBagianGudang("Stok hasil utama")
+                    }
+
+                    if (kelompokUtama.isEmpty()) {
+                        item {
+                            PesanKosongGudang(
+                                "Belum ada hasil utama tercatat."
+                            )
+                        }
+                    } else {
+                        items(
+                            items = kelompokUtama.values.toList()
+                        ) { barisProduk ->
+                            val produk = barisProduk.first()
+
+                            val totalKg = barisProduk.fold(
+                                BigDecimal.ZERO
+                            ) { total, baris ->
+                                total + baris.beratKg
+                            }
+
+                            AccessCard {
+                                Text(
+                                    text = "${produk.namaProduk} · " +
+                                            produk.kemasan,
+                                    color = warna.onSurface,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Text(
+                                    text = kg(totalKg),
+                                    color = warna.primary,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                HorizontalDivider(
+                                    color = warna.outlineVariant
+                                )
+
+                                Text(
+                                    text = rincianKemasanGudang(
+                                        totalKg = totalKg,
+                                        kemasan = produk.kemasan
+                                    ),
+                                    color = warna.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    lineHeight = 20.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (
+                    kategori == "Semua" ||
+                    kategori == "Hasil samping"
+                ) {
+                    item {
+                        JudulBagianGudang("Stok hasil samping")
+                    }
+
+                    if (kelompokSamping.isEmpty()) {
+                        item {
+                            PesanKosongGudang(
+                                "Belum ada hasil samping tercatat."
+                            )
+                        }
+                    } else {
+                        items(
+                            items = kelompokSamping.values.toList()
+                        ) { barisProduk ->
+                            val totalKg = barisProduk.fold(
+                                BigDecimal.ZERO
+                            ) { total, baris ->
+                                total + baris.beratKg
+                            }
+
+                            AccessCard {
+                                Text(
+                                    text = barisProduk.first().namaProduk,
+                                    color = warna.onSurface,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Text(
+                                    text = kg(totalKg),
+                                    color = warna.primary,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Text(
+                                    text = "Dicatat berdasarkan berat (kg)",
+                                    color = warna.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (
+                    kategori == "Semua" ||
+                    kategori == "Riwayat penerimaan"
+                ) {
+                    item {
+                        JudulBagianGudang(
+                            "Riwayat penerimaan bahan baku"
                         )
                     }
-                } else {
-                    items(
-                        items = batchProduksi.distinctBy { it.kode }.asReversed()
-                    ) { batch ->
-                        AccessCard {
-                            Text(
-                                text = "${batch.kode} · ${batch.tanggal}",
-                                color = warna.onSurface,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
+
+                    if (penerimaanBaru.isEmpty()) {
+                        item {
+                            PesanKosongGudang(
+                                "Belum ada penerimaan bahan baku."
                             )
+                        }
+                    } else {
+                        items(
+                            items = penerimaanBaru.distinctBy { it.kode }.sortedByDescending {
+                                it.tanggal
+                            }
+                        ) { bahan ->
+                            val sisa = bahan.sisaKg ?: sisaLotKg(
+                                bahan,
+                                batchProduksi
+                            ).toDouble()
 
-                            Text(
-                                text = "Lot bahan: ${batch.kodeBahan}",
-                                color = warna.onSurfaceVariant
-                            )
-
-                            Text(
-                                text = "Bahan dipakai: ${kg(batch.beratInput)}",
-                                color = warna.onSurface
-                            )
-
-                            DaftarLabelBatch(batch = batch)
-
-                            HorizontalDivider(
-                                color = warna.outlineVariant
-                            )
-
-                            if (batch.rincian.hasilUtama.isNotEmpty()) {
+                            AccessCard {
                                 Text(
-                                    text = "Hasil utama",
+                                    text = "${bahan.kode} · ${bahan.tanggal}",
+                                    color = warna.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+
+                                Text(
+                                    text = bahan.jenis,
                                     color = warna.onSurface,
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
 
-                                batch.rincian.hasilUtama.forEach { hasil ->
+                                Text(
+                                    text = bahan.supplier,
+                                    color = warna.onSurface,
+                                    fontWeight = FontWeight.Medium
+                                )
+
+                                if (bahan.asalDaerah.isNotBlank()) {
                                     Text(
-                                        text = "${hasil.namaProduk} · " +
-                                                "${hasil.kemasan}: " +
-                                                kg(hasil.beratKg),
-                                        color = warna.onSurfaceVariant
+                                        text = bahan.asalDaerah,
+                                        color = warna.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall
                                     )
                                 }
-                            }
 
-                            if (batch.rincian.hasilSamping.isNotEmpty()) {
+                                HorizontalDivider(
+                                    color = warna.outlineVariant
+                                )
+
                                 Text(
-                                    text = "Hasil samping",
+                                    text = "Berat diterima: ${kg(bahan.beratKg)}",
                                     color = warna.onSurface,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                Text(
+                                    text = "Sisa lot: ${kg(sisa)}",
+                                    color = warna.primary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (
+                    kategori == "Semua" ||
+                    kategori == "Riwayat produksi"
+                ) {
+                    item {
+                        JudulBagianGudang("Riwayat produksi")
+                    }
+
+                    if (batchProduksi.isEmpty()) {
+                        item {
+                            PesanKosongGudang(
+                                "Belum ada produksi tercatat."
+                            )
+                        }
+                    } else {
+                        items(
+                            items = batchProduksi.distinctBy { it.kode }.asReversed()
+                        ) { batch ->
+                            AccessCard {
+                                Text(
+                                    text = "${batch.kode} · ${batch.tanggal}",
+                                    color = warna.onSurface,
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
 
-                                batch.rincian.hasilSamping.forEach { hasil ->
+                                Text(
+                                    text = "Lot bahan: ${batch.kodeBahan}",
+                                    color = warna.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                Text(
+                                    text = "Bahan dipakai: ${kg(batch.beratInput)}",
+                                    color = warna.onSurface,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                DaftarLabelBatch(batch = batch)
+
+                                HorizontalDivider(
+                                    color = warna.outlineVariant
+                                )
+
+                                if (batch.rincian.hasilUtama.isNotEmpty()) {
                                     Text(
-                                        text = "${hasil.namaProduk}: " +
-                                                kg(hasil.beratKg),
-                                        color = warna.onSurfaceVariant
+                                        text = "Hasil utama",
+                                        color = warna.onSurface,
+                                        fontWeight = FontWeight.SemiBold
                                     )
-                                }
-                            }
 
-                            HorizontalDivider(
-                                color = warna.outlineVariant
-                            )
-
-                            Text(
-                                text = when {
-                                    batch.beratInput.signum() <= 0 ->
-                                        "Susut belum dapat dihitung: berat bahan belum tersedia."
-
-                                    batch.susut.signum() < 0 ->
-                                        "Periksa data: total hasil melebihi berat bahan yang dipakai."
-
-                                    else -> {
-                                        val persen = batch.susut
-                                            .multiply(java.math.BigDecimal("100"))
-                                            .divide(batch.beratInput, 2, java.math.RoundingMode.HALF_UP)
-                                            .stripTrailingZeros()
-                                            .toPlainString()
-                                            .replace('.', ',')
-
-                                        "Susut: $persen% (${kg(batch.susut)})"
+                                    batch.rincian.hasilUtama.forEach { hasil ->
+                                        Text(
+                                            text = "${hasil.namaProduk} · " +
+                                                    "${hasil.kemasan}: " +
+                                                    kg(hasil.beratKg),
+                                            color = warna.onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
                                     }
-                                },
-                                color = warna.primary,
-                                fontWeight = FontWeight.Bold
-                            )
+                                }
+
+                                if (batch.rincian.hasilSamping.isNotEmpty()) {
+                                    Text(
+                                        text = "Hasil samping",
+                                        color = warna.onSurface,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+
+                                    batch.rincian.hasilSamping.forEach { hasil ->
+                                        Text(
+                                            text = "${hasil.namaProduk}: " +
+                                                    kg(hasil.beratKg),
+                                            color = warna.onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+
+                                HorizontalDivider(
+                                    color = warna.outlineVariant
+                                )
+
+                                Text(
+                                    text = when {
+                                        batch.beratInput.signum() <= 0 ->
+                                            "Susut belum dapat dihitung: berat bahan belum tersedia."
+
+                                        batch.susut.signum() < 0 ->
+                                            "Periksa data: total hasil melebihi berat bahan yang dipakai."
+
+                                        else -> {
+                                            val persen = batch.susut
+                                                .multiply(java.math.BigDecimal("100"))
+                                                .divide(batch.beratInput, 2, java.math.RoundingMode.HALF_UP)
+                                                .stripTrailingZeros()
+                                                .toPlainString()
+                                                .replace('.', ',')
+
+                                            "Susut: $persen% (${kg(batch.susut)})"
+                                        }
+                                    },
+                                    color = warna.primary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }
@@ -448,7 +504,7 @@ private fun JudulBagianGudang(judul: String) {
     Text(
         text = judul,
         color = MaterialTheme.colorScheme.onBackground,
-        fontSize = 20.sp,
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold
     )
 }

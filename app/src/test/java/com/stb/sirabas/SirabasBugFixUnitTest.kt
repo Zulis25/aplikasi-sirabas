@@ -4,6 +4,7 @@ import com.stb.sirabas.data.remote.ProductDto
 import com.stb.sirabas.data.remote.InvoiceRequest
 import com.stb.sirabas.data.remote.InvoiceItemRequest
 import com.stb.sirabas.ui.screens.BatchProduksiUi
+import com.stb.sirabas.ui.screens.HasilSampingProduksiUi
 import com.stb.sirabas.ui.screens.HasilUtamaProduksiUi
 import com.stb.sirabas.ui.screens.InvoicePenjualanUi
 import com.stb.sirabas.ui.screens.ItemPesananUi
@@ -84,20 +85,30 @@ class SirabasBugFixUnitTest {
 
     @Test
     fun productionTrendAggregatesBatchOutputAndOmitsOldOrInvalidDates() {
-        fun batch(tanggal: String, hasilKg: String) = BatchProduksiUi(
-            kode = "PRD-$tanggal-$hasilKg",
+        fun batch(
+            tanggal: String,
+            inputKg: String,
+            hasilUtamaKg: String,
+            hasilSampingKg: String
+        ) = BatchProduksiUi(
+            kode = "PRD-$tanggal-$hasilUtamaKg",
             tanggal = tanggal,
             kodeBahan = "BM-001",
-            beratInput = BigDecimal("100"),
+            beratInput = BigDecimal(inputKg),
             rincian = RincianHasilProduksiUi(
                 hasilUtama = listOf(
                     HasilUtamaProduksiUi(
                         namaProduk = "Beras Premium",
                         kemasan = "25 kg",
-                        beratKg = BigDecimal(hasilKg)
+                        beratKg = BigDecimal(hasilUtamaKg)
                     )
                 ),
-                hasilSamping = emptyList()
+                hasilSamping = listOf(
+                    HasilSampingProduksiUi(
+                        namaProduk = "Dedak",
+                        beratKg = BigDecimal(hasilSampingKg)
+                    )
+                )
             )
         )
 
@@ -105,20 +116,24 @@ class SirabasBugFixUnitTest {
             .parse("2026-12-05")!!
         val tren = buatTrenProduksi7Hari(
             daftarBatch = listOf(
-                batch("2026-12-05", "50"),
-                batch("2026-12-05T12:30:00", "25"),
-                batch("2026-12-04", "80"),
-                batch("2026-11-28", "900"),
-                batch("tanggal tidak valid", "500")
+                batch("2026-12-05", "50", "25", "5"),
+                batch("2026-12-05T12:30:00", "30", "15", "3"),
+                batch("2026-12-04", "120", "80", "12"),
+                batch("2026-11-28", "1000", "900", "100"),
+                batch("tanggal tidak valid", "600", "500", "50")
             ),
             tanggalAcuan = tanggalAcuan
         )
 
         assertEquals(7, tren.size)
         assertEquals("29 November", tren.first().tanggal)
-        assertEquals(BigDecimal("80"), tren[5].totalKg)
+        assertEquals(BigDecimal("120"), tren[5].bahanBakuKg)
+        assertEquals(BigDecimal("80"), tren[5].hasilUtamaKg)
+        assertEquals(BigDecimal("12"), tren[5].hasilSampingKg)
         assertEquals("5 Desember", tren.last().tanggal)
-        assertEquals(BigDecimal("75"), tren.last().totalKg)
+        assertEquals(BigDecimal("80"), tren.last().bahanBakuKg)
+        assertEquals(BigDecimal("40"), tren.last().hasilUtamaKg)
+        assertEquals(BigDecimal("8"), tren.last().hasilSampingKg)
     }
 
     @Test

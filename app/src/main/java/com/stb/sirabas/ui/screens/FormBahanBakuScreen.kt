@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -108,35 +107,42 @@ fun FormBahanBakuScreen(
                 .widthIn(max = 600.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             SirabasBackButton(onClick = onKembali, label = "Kembali ke daftar")
 
-            Text(
-                text = "Tambah bahan masuk",
-                color = AccessColors.Ink,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
+            SirabasPageHeader(
+                section = "Produksi",
+                title = "Tambah bahan masuk",
+                description = "Nomor penerimaan · $kodeBaru",
+                badge = "Baru"
             )
 
-            Text(
-                text = "Nomor penerimaan: $kodeBaru",
-                color = AccessColors.Green,
-                fontWeight = FontWeight.SemiBold
-            )
+            AccessCard {
+                Text(
+                    text = "Jenis bahan baku",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
 
-            Text("Jenis bahan baku", color = AccessColors.Ink)
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("Gabah", "Beras").forEach { pilihan ->
-                    FilterChip(
-                        selected = jenis == pilihan,
-                        onClick = { jenis = pilihan },
-                        label = { Text(pilihan) }
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("Gabah", "Beras").forEach { pilihan ->
+                        FilterChip(
+                            selected = jenis == pilihan,
+                            onClick = { jenis = pilihan },
+                            label = { Text(pilihan) }
+                        )
+                    }
                 }
             }
+
+            Text(
+                text = "Informasi penerimaan",
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
 
             Box(modifier = Modifier.fillMaxWidth()) {
                 KolomPenerimaan(
@@ -144,25 +150,17 @@ fun FormBahanBakuScreen(
                     nilai = supplier,
                     ubah = { supplier = it },
                     petunjuk = "Pilih dari daftar atau ketik nama pemasok baru",
+                    aksiTrailing = "Pilih ▾",
+                    onAksiTrailing = { pemasokDropdownOpen = true },
                     error = if (periksa && supplier.isBlank()) {
                         "Masukkan nama pemasok."
                     } else null
                 )
 
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(end = 8.dp, top = 2.dp)
-                ) {
-                    TextButton(onClick = { pemasokDropdownOpen = true }) {
-                        Text("Pilih Pemasok ▾", color = AccessColors.Green, fontWeight = FontWeight.Bold)
-                    }
-                }
-
                 DropdownMenu(
                     expanded = pemasokDropdownOpen,
                     onDismissRequest = { pemasokDropdownOpen = false },
-                    modifier = Modifier.fillMaxWidth(0.85f)
+                    modifier = Modifier.fillMaxWidth(0.9f)
                 ) {
                     val opsiPemasok = (daftarPemasokObj.map { it.nama_pemasok } + pilihanPemasok)
                         .filter { it.isNotBlank() }
@@ -186,8 +184,8 @@ fun FormBahanBakuScreen(
                                         if (daerahPemasok.isNotBlank()) {
                                             Text(
                                                 "Asal daerah: $daerahPemasok",
-                                                fontSize = 12.sp,
-                                                color = Color.Gray
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = AccessColors.Muted
                                             )
                                         }
                                     }
@@ -226,20 +224,12 @@ fun FormBahanBakuScreen(
                     nilai = daerah,
                     ubah = { daerah = it },
                     petunjuk = "Pilih daerah asal atau ketik daerah baru",
+                    aksiTrailing = "Pilih ▾",
+                    onAksiTrailing = { daerahDropdownOpen = true },
                     error = if (periksa && daerah.isBlank()) {
                         "Masukkan asal daerah bahan baku."
                     } else null
                 )
-
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(end = 8.dp, top = 2.dp)
-                ) {
-                    TextButton(onClick = { daerahDropdownOpen = true }) {
-                        Text("Pilih Daerah ▾", color = AccessColors.Green, fontWeight = FontWeight.Bold)
-                    }
-                }
 
                 DropdownMenu(
                     expanded = daerahDropdownOpen,
@@ -290,9 +280,9 @@ fun FormBahanBakuScreen(
 
             Text(
                 text = "Pengujian bahan baku",
-                color = AccessColors.Ink,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
             )
 
             KolomPenerimaan(
@@ -349,7 +339,8 @@ fun FormBahanBakuScreen(
                             )
                         )
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Text("Simpan sebagai draf")
                 }
@@ -379,10 +370,10 @@ fun FormBahanBakuScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AccessColors.Green,
-                    contentColor = Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text("Simpan penerimaan", fontWeight = FontWeight.SemiBold)
@@ -398,7 +389,9 @@ private fun KolomPenerimaan(
     ubah: (String) -> Unit,
     angka: Boolean = false,
     petunjuk: String? = null,
-    error: String? = null
+    error: String? = null,
+    aksiTrailing: String? = null,
+    onAksiTrailing: (() -> Unit)? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedTextField(
@@ -409,6 +402,23 @@ private fun KolomPenerimaan(
             singleLine = true,
             isError = error != null,
             shape = RoundedCornerShape(12.dp),
+            trailingIcon = if (aksiTrailing != null && onAksiTrailing != null) {
+                {
+                    TextButton(
+                        onClick = onAksiTrailing,
+                        contentPadding = PaddingValues(horizontal = 6.dp)
+                    ) {
+                        Text(
+                            text = aksiTrailing,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
+            } else {
+                null
+            },
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (angka) {
                     KeyboardType.Decimal
@@ -422,7 +432,7 @@ private fun KolomPenerimaan(
         if (keterangan != null) {
             Text(
                 text = keterangan,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = if (error != null) {
                     MaterialTheme.colorScheme.error
                 } else {

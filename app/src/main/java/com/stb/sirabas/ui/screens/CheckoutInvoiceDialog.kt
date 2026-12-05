@@ -173,7 +173,7 @@ private fun IsiCheckoutInvoice(
     onKonfirmasi: (String, List<ItemPesananUi>, String, String?, Uri?) -> Unit,
     metodeAwal: String = "Cash"
 ) {
-    val hijau = Color(0xFF176344)
+    val hijau = MaterialTheme.colorScheme.primary
     val format = remember {
         NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID"))
     }
@@ -221,14 +221,15 @@ private fun IsiCheckoutInvoice(
     Surface(
         modifier = Modifier.fillMaxWidth().heightIn(max = 720.dp),
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surface,
         contentColor = AccessColors.Ink
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            Text(
-                text = "Periksa invoice",
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold
+            SirabasPageHeader(
+                section = "Penjualan",
+                title = "Periksa invoice",
+                description = "Lengkapi pelanggan dan metode pembayaran.",
+                badge = "Checkout"
             )
 
             Spacer(Modifier.height(12.dp))
@@ -292,7 +293,11 @@ private fun IsiCheckoutInvoice(
                     }
                 }
 
-                Text("Rincian pesanan", fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Rincian pesanan",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
 
                 keranjang.forEachIndexed { index, item ->
                     val produk = item.produk
@@ -300,6 +305,7 @@ private fun IsiCheckoutInvoice(
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(
                             "${produk.nama} · ${produk.kemasan}",
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Row(
@@ -370,10 +376,18 @@ private fun IsiCheckoutInvoice(
                             isError = (hargaValid[index] ?: 0L) <= 0L
                         )
                     }
+
+                    if (index < keranjang.lastIndex) {
+                        HorizontalDivider()
+                    }
                 }
 
                 HorizontalDivider()
-                Text("Status pembayaran", fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "Status pembayaran",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Lunas", "Piutang").forEach { pilihan ->
@@ -584,8 +598,8 @@ private fun PilihanInvoice(
         onClick = onKlik,
         label = { Text(teks) },
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Color(0xFFDDEFE4),
-            selectedLabelColor = Color(0xFF125139)
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
         )
     )
 }

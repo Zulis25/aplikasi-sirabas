@@ -48,7 +48,8 @@ fun ProduksiTersimpanScreen(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF123F2E),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = RoundedCornerShape(18.dp)
         ) {
             Column(
@@ -57,17 +58,17 @@ fun ProduksiTersimpanScreen(
             ) {
                 Text(
                     text = "Kode batch produksi",
-                    color = Color(0xFFE3CB91),
+                    color = MaterialTheme.colorScheme.primary,
                     fontSize = 14.sp
                 )
                 Text(
                     text = batch.kode,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Text("Lot bahan asal: ${batch.kodeBahan}", color = Color.White)
-                Text("Tanggal produksi: ${batch.tanggal}", color = Color.White)
+                Text("Lot bahan asal: ${batch.kodeBahan}")
+                Text("Tanggal produksi: ${batch.tanggal}")
             }
         }
 
@@ -124,7 +125,7 @@ fun ProduksiTersimpanScreen(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccessColors.Green,
-                contentColor = Color.White
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text("Siapkan label karung")

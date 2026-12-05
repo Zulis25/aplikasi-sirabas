@@ -62,8 +62,8 @@ fun PersiapanPesananScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFF123F2E),
-                contentColor = Color.White
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
                 Column(
                     modifier = Modifier.padding(18.dp),
@@ -71,7 +71,7 @@ fun PersiapanPesananScreen(
                 ) {
                     Text(
                         text = pesanan.nomorPesanan,
-                        color = Color(0xFFE3CB91),
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
@@ -82,7 +82,9 @@ fun PersiapanPesananScreen(
                     Text(pesanan.waktuPesanan, fontSize = 14.sp)
 
                     Spacer(Modifier.height(6.dp))
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.25f))
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f)
+                    )
                     Spacer(Modifier.height(6.dp))
 
                     Text("Karung sudah dipindai", fontSize = 14.sp)
@@ -108,7 +110,7 @@ fun PersiapanPesananScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp, AccessColors.Border
                     )
@@ -139,7 +141,7 @@ fun PersiapanPesananScreen(
                             color = if (sesuai) {
                                 AccessColors.Green
                             } else {
-                                Color(0xFF815300)
+                                MaterialTheme.colorScheme.tertiary
                             },
                             fontWeight = FontWeight.SemiBold
                         )
@@ -149,7 +151,11 @@ fun PersiapanPesananScreen(
         }
 
         // Tombol selalu terlihat meskipun daftar produk panjang.
-        Surface(color = Color.White, shadowElevation = 3.dp) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 3.dp
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -169,7 +175,7 @@ fun PersiapanPesananScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AccessColors.Green,
-                        contentColor = Color.White
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(

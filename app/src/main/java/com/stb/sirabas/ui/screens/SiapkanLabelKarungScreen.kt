@@ -84,21 +84,22 @@ fun SiapkanLabelKarungScreen(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF123F2E),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             shape = RoundedCornerShape(18.dp)
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("Batch produksi", color = Color(0xFFE3CB91))
+                Text("Batch produksi", color = MaterialTheme.colorScheme.primary)
                 Text(
                     text = kodeBatch,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Text("Lot bahan asal: $kodeLot", color = Color.White)
+                Text("Lot bahan asal: $kodeLot")
             }
         }
 
@@ -190,7 +191,7 @@ fun SiapkanLabelKarungScreen(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AccessColors.Green,
-                    contentColor = Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text("Lihat pratinjau label")

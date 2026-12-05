@@ -3,11 +3,15 @@ package com.stb.sirabas.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +21,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +40,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable
 
 private val polaTanggalProduksi = Regex("""\d{4}-\d{2}-\d{2}""")
@@ -39,7 +48,9 @@ private val polaTanggalProduksi = Regex("""\d{4}-\d{2}-\d{2}""")
 internal data class ProduksiHarianUi(
     val tanggal: String,
     val namaHari: String,
-    val totalKg: BigDecimal
+    val bahanBakuKg: BigDecimal,
+    val hasilUtamaKg: BigDecimal,
+    val hasilSampingKg: BigDecimal
 )
 
 internal fun buatTrenProduksi7Hari(
@@ -50,7 +61,9 @@ internal fun buatTrenProduksi7Hari(
     val parser = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
         isLenient = false
     }
-    val totalPerTanggal = mutableMapOf<String, BigDecimal>()
+    val bahanBakuPerTanggal = mutableMapOf<String, BigDecimal>()
+    val hasilUtamaPerTanggal = mutableMapOf<String, BigDecimal>()
+    val hasilSampingPerTanggal = mutableMapOf<String, BigDecimal>()
 
     daftarBatch.forEach { batch ->
         val tanggalApi = batch.tanggal.trim().take(10)
@@ -61,8 +74,12 @@ internal fun buatTrenProduksi7Hari(
             ?.takeIf { posisi.index == tanggalApi.length }
             ?: return@forEach
         val kunci = formatApi.format(tanggal)
-        totalPerTanggal[kunci] =
-            (totalPerTanggal[kunci] ?: BigDecimal.ZERO) + batch.beratUtama
+        bahanBakuPerTanggal[kunci] =
+            (bahanBakuPerTanggal[kunci] ?: BigDecimal.ZERO) + batch.beratInput
+        hasilUtamaPerTanggal[kunci] =
+            (hasilUtamaPerTanggal[kunci] ?: BigDecimal.ZERO) + batch.beratUtama
+        hasilSampingPerTanggal[kunci] =
+            (hasilSampingPerTanggal[kunci] ?: BigDecimal.ZERO) + batch.beratSamping
     }
 
     val hariIni = Calendar.getInstance().apply {
@@ -84,7 +101,9 @@ internal fun buatTrenProduksi7Hari(
         ProduksiHarianUi(
             tanggal = formatTampil.format(tanggal),
             namaHari = formatNamaHari.format(tanggal),
-            totalKg = totalPerTanggal[kunci] ?: BigDecimal.ZERO
+            bahanBakuKg = bahanBakuPerTanggal[kunci] ?: BigDecimal.ZERO,
+            hasilUtamaKg = hasilUtamaPerTanggal[kunci] ?: BigDecimal.ZERO,
+            hasilSampingKg = hasilSampingPerTanggal[kunci] ?: BigDecimal.ZERO
         )
     }
 }
@@ -211,23 +230,54 @@ fun ProductionHomeScreen(
             ) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(
-                                text = "Produksi",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = warna.onBackground,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = "SIRABAS  /  PRODUKSI",
+                                    color = warna.primary,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 1.sp
+                                )
 
-                            Text(
-                                text = data?.let {
-                                    "${it.namaPetugas} · ${it.tanggal}"
-                                } ?: "Data aktivitas produksi",
-                                color = warna.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                                Text(
+                                    text = "Beranda produksi",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = warna.onBackground,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Text(
+                                    text = data?.let {
+                                        "${it.namaPetugas} · ${it.tanggal}"
+                                    } ?: "Ringkasan aktivitas harian",
+                                    color = warna.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
+                            Surface(
+                                color = warna.secondaryContainer,
+                                contentColor = warna.onSecondaryContainer,
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    text = "HARIAN",
+                                    modifier = Modifier.padding(
+                                        horizontal = 10.dp,
+                                        vertical = 7.dp
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
 
                         Surface(
@@ -505,15 +555,30 @@ private fun ProductionTrendCard(batchProduksi: List<BatchProduksiUi>) {
     val tren = remember(batchProduksi) {
         buatTrenProduksi7Hari(batchProduksi, Date())
     }
-    val totalMinggu = tren.fold(BigDecimal.ZERO) { total, hari ->
-        total + hari.totalKg
+    val totalBahanBaku = tren.fold(BigDecimal.ZERO) { total, hari ->
+        total + hari.bahanBakuKg
     }
-    val nilaiTertinggi = tren.maxOfOrNull { it.totalKg }
+    val totalHasilUtama = tren.fold(BigDecimal.ZERO) { total, hari ->
+        total + hari.hasilUtamaKg
+    }
+    val totalHasilSamping = tren.fold(BigDecimal.ZERO) { total, hari ->
+        total + hari.hasilSampingKg
+    }
+    val adaData = totalBahanBaku.signum() > 0 ||
+        totalHasilUtama.signum() > 0 ||
+        totalHasilSamping.signum() > 0
+    val nilaiTertinggi = tren.flatMap { hari ->
+        listOf(hari.bahanBakuKg, hari.hasilUtamaKg, hari.hasilSampingKg)
+    }.maxOfOrNull { it }
         ?.coerceAtLeast(BigDecimal.ONE)
         ?: BigDecimal.ONE
     var hariTerpilih by remember(tren) {
         mutableStateOf(
-            tren.indexOfLast { it.totalKg.signum() > 0 }.coerceAtLeast(0)
+            tren.indexOfLast {
+                it.bahanBakuKg.signum() > 0 ||
+                    it.hasilUtamaKg.signum() > 0 ||
+                    it.hasilSampingKg.signum() > 0
+            }.coerceAtLeast(0)
         )
     }
     val hariDipilih = tren.getOrNull(hariTerpilih)
@@ -543,7 +608,7 @@ private fun ProductionTrendCard(batchProduksi: List<BatchProduksiUi>) {
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Hasil utama · 7 hari terakhir",
+                        text = "Input dan hasil · 7 hari terakhir",
                         color = warna.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -551,12 +616,12 @@ private fun ProductionTrendCard(batchProduksi: List<BatchProduksiUi>) {
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "TOTAL",
+                        text = "HASIL UTAMA",
                         color = warna.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall
                     )
                     Text(
-                        text = "${formatBerat(totalMinggu.toDouble())} kg",
+                        text = "${formatBerat(totalHasilUtama.toDouble())} kg",
                         color = warna.primary,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
@@ -564,21 +629,18 @@ private fun ProductionTrendCard(batchProduksi: List<BatchProduksiUi>) {
                 }
             }
 
-            if (hariDipilih != null && totalMinggu.signum() > 0) {
+            if (hariDipilih != null && adaData) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = warna.secondaryContainer,
                     contentColor = warna.onSecondaryContainer,
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            horizontal = 12.dp,
-                            vertical = 10.dp
-                        ),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "Hari dipilih",
                                 style = MaterialTheme.typography.labelSmall
@@ -589,97 +651,244 @@ private fun ProductionTrendCard(batchProduksi: List<BatchProduksiUi>) {
                                 fontWeight = FontWeight.Medium
                             )
                         }
-                        Text(
-                            text = "${formatBerat(hariDipilih.totalKg.toDouble())} kg",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NilaiProduksiDipilih(
+                                label = "Bahan baku",
+                                nilaiKg = hariDipilih.bahanBakuKg,
+                                warna = warna.primary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            NilaiProduksiDipilih(
+                                label = "Hasil utama",
+                                nilaiKg = hariDipilih.hasilUtamaKg,
+                                warna = warna.tertiary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            NilaiProduksiDipilih(
+                                label = "Hasil samping",
+                                nilaiKg = hariDipilih.hasilSampingKg,
+                                warna = warna.secondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
 
-            if (totalMinggu.signum() == 0) {
+            if (!adaData) {
                 Text(
                     text = "Belum ada hasil produksi dalam 7 hari terakhir.",
                     color = warna.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    tren.forEachIndexed { index, hari ->
-                        val proporsi = (
-                            hari.totalKg.toDouble() / nilaiTertinggi.toDouble()
-                        ).toFloat().coerceIn(0f, 1f)
-                        val tinggi = if (hari.totalKg.signum() > 0) {
-                            (68.dp * proporsi).coerceAtLeast(4.dp)
-                        } else {
-                            2.dp
-                        }
-                        val terpilih = index == hariTerpilih
-
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .selectable(
-                                    selected = terpilih,
-                                    onClick = { hariTerpilih = index },
-                                    role = Role.RadioButton
-                                )
-                                .semantics {
-                                    contentDescription =
-                                        "${hari.namaHari}, ${hari.tanggal}, " +
-                                            "${formatBerat(hari.totalKg.toDouble())} kilogram"
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(132.dp)
+                            .pointerInput(tren) {
+                                detectTapGestures { posisi ->
+                                    val paddingGrafik = 14.dp.toPx()
+                                    val lebarGrafik =
+                                        (size.width - paddingGrafik * 2).coerceAtLeast(1f)
+                                    val posisiRelatif =
+                                        (posisi.x - paddingGrafik).coerceIn(0f, lebarGrafik)
+                                    hariTerpilih = (
+                                        posisiRelatif / lebarGrafik * tren.lastIndex
+                                    ).roundToInt().coerceIn(tren.indices)
                                 }
-                                .padding(vertical = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(72.dp),
-                                contentAlignment = Alignment.BottomCenter
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(16.dp)
-                                        .fillMaxHeight()
-                                        .background(
-                                            warna.surfaceVariant,
-                                            RoundedCornerShape(8.dp)
-                                        )
+                            }
+                            .semantics {
+                                val pilihan = hariDipilih
+                                contentDescription = if (pilihan == null) {
+                                    "Grafik produksi 7 hari"
+                                } else {
+                                    "Grafik produksi 7 hari. " +
+                                        "${pilihan.namaHari}, ${pilihan.tanggal}: " +
+                                        "${formatBerat(pilihan.bahanBakuKg.toDouble())} kilogram bahan baku, " +
+                                        "${formatBerat(pilihan.hasilUtamaKg.toDouble())} kilogram hasil utama, " +
+                                        "${formatBerat(pilihan.hasilSampingKg.toDouble())} kilogram hasil samping"
+                                }
+                            }
+                    ) {
+                        val paddingSamping = 14.dp.toPx()
+                        val atas = 8.dp.toPx()
+                        val bawah = size.height - 10.dp.toPx()
+                        val tinggiGrafik = (bawah - atas).coerceAtLeast(1f)
+                        val lebarGrafik =
+                            (size.width - paddingSamping * 2).coerceAtLeast(1f)
+                        val seri = listOf(
+                            warna.primary to tren.map { it.bahanBakuKg },
+                            warna.tertiary to tren.map { it.hasilUtamaKg },
+                            warna.secondary to tren.map { it.hasilSampingKg }
+                        )
+
+                        (0..3).forEach { langkah ->
+                            val y = atas + tinggiGrafik * langkah / 3f
+                            drawLine(
+                                color = warna.outlineVariant.copy(alpha = 0.55f),
+                                start = Offset(paddingSamping, y),
+                                end = Offset(size.width - paddingSamping, y),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                        }
+
+                        seri.forEach { (warnaSeri, nilaiSeri) ->
+                            val posisi = nilaiSeri.mapIndexed { index, nilai ->
+                                val x = paddingSamping +
+                                    lebarGrafik * index / tren.lastIndex.coerceAtLeast(1)
+                                val rasio = (
+                                    nilai.toDouble() / nilaiTertinggi.toDouble()
+                                ).toFloat().coerceIn(0f, 1f)
+                                Offset(x, bawah - tinggiGrafik * rasio)
+                            }
+
+                            val garis = Path().apply {
+                                moveTo(posisi.first().x, posisi.first().y)
+                                posisi.drop(1).forEach { titik ->
+                                    lineTo(titik.x, titik.y)
+                                }
+                            }
+                            drawPath(
+                                path = garis,
+                                color = warnaSeri,
+                                style = Stroke(
+                                    width = 2.5.dp.toPx(),
+                                    cap = StrokeCap.Round
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .width(16.dp)
-                                        .height(tinggi)
-                                        .background(
-                                            if (terpilih) warna.primary else warna.primary.copy(alpha = 0.48f),
-                                            RoundedCornerShape(8.dp)
-                                        )
+                            )
+
+                            posisi.forEachIndexed { index, titik ->
+                                if (index == hariTerpilih) {
+                                    drawCircle(
+                                        color = warnaSeri,
+                                        radius = 6.dp.toPx(),
+                                        center = titik
+                                    )
+                                    drawCircle(
+                                        color = warna.surface,
+                                        radius = 2.5.dp.toPx(),
+                                        center = titik
+                                    )
+                                } else {
+                                    drawCircle(
+                                        color = warnaSeri,
+                                        radius = 3.dp.toPx(),
+                                        center = titik
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        tren.forEachIndexed { index, hari ->
+                            val terpilih = index == hariTerpilih
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .selectable(
+                                        selected = terpilih,
+                                        onClick = { hariTerpilih = index },
+                                        role = Role.RadioButton
+                                    )
+                                    .semantics {
+                                        contentDescription =
+                                            "${hari.namaHari}, ${hari.tanggal}, " +
+                                                "${formatBerat(hari.bahanBakuKg.toDouble())} kilogram bahan baku, " +
+                                                "${formatBerat(hari.hasilUtamaKg.toDouble())} kilogram hasil utama, " +
+                                                "${formatBerat(hari.hasilSampingKg.toDouble())} kilogram hasil samping"
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = hari.namaHari,
+                                    color = if (terpilih) warna.primary else warna.onSurfaceVariant,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (terpilih) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = hari.tanggal.substringBefore(" "),
+                                    color = warna.onSurface,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (terpilih) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1
                                 )
                             }
-                            Text(
-                                text = hari.namaHari,
-                                color = warna.onSurfaceVariant,
-                                fontSize = 10.sp,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = hari.tanggal.substringBefore(" "),
-                                color = warna.onSurface,
-                                fontSize = 11.sp,
-                                fontWeight = if (terpilih) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1
-                            )
                         }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        KunciGarisProduksi(warna.primary, "Bahan baku")
+                        KunciGarisProduksi(warna.tertiary, "Hasil utama")
+                        KunciGarisProduksi(warna.secondary, "Hasil samping")
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun KunciGarisProduksi(warna: androidx.compose.ui.graphics.Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .background(warna, CircleShape)
+        )
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun NilaiProduksiDipilih(
+    label: String,
+    nilaiKg: BigDecimal,
+    warna: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(warna, CircleShape)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1
+            )
+        }
+        Text(
+            text = "${formatBerat(nilaiKg.toDouble())} kg",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
     }
 }
 
@@ -731,7 +940,12 @@ private fun contohBatchGrafik(): List<BatchProduksiUi> {
                         beratKg = BigDecimal(hasilKg)
                     )
                 ),
-                hasilSamping = emptyList()
+                hasilSamping = listOf(
+                    HasilSampingProduksiUi(
+                        namaProduk = "Dedak halus",
+                        beratKg = BigDecimal(hasilKg / 12)
+                    )
+                )
             )
         )
     }
