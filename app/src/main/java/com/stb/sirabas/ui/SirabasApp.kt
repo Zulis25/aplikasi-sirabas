@@ -610,6 +610,7 @@ private fun DashboardPenjualanSirabas(
     halamanAkun: @Composable () -> Unit,
     onPesan: (String) -> Unit
 ) {
+    val konteksSesi = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var produkUtama by remember { mutableStateOf<List<ProdukPenjualanUi>>(emptyList()) }
     var produkSamping by remember { mutableStateOf<List<ProdukPenjualanUi>>(emptyList()) }
     var daftarPelangganState by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -812,6 +813,7 @@ private fun DashboardPenjualanSirabas(
                         )
                         when (val res = penjualanRepository.createInvoice(req)) {
                             is ApiResult.Success -> {
+                                com.stb.sirabas.util.SoundUtils.playSound(konteksSesi, "money_sound")
                                 onInvoiceBaru(newInv)
                                 onPesan("Invoice ${newInv.nomor} berhasil dibuat di server.")
                                 loadData()
@@ -878,6 +880,8 @@ private fun DashboardProduksiSirabas(
     halamanAkun: @Composable () -> Unit,
     onPesan: (String) -> Unit
 ) {
+    val konteksSesi = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    var lastOrderCount by remember { mutableStateOf(-1) }
     var daftarBahan by remember { mutableStateOf<List<BahanBakuUi>>(emptyList()) }
     var daftarBatch by remember { mutableStateOf<List<BatchProduksiUi>>(emptyList()) }
     var pesananProduksi by remember { mutableStateOf<List<ProductionOrderUi>>(emptyList()) }
@@ -913,24 +917,26 @@ private fun DashboardProduksiSirabas(
 
             when (val resOrders = produksiRepository.getProductionOrders()) {
                 is ApiResult.Success -> {
-                    val ordersMap = resOrders.data.orEmpty().groupBy { it.nomor_invoice }
-                    pesananProduksi = ordersMap.map { (nomorInvoice, orderItems) ->
-                        val first = orderItems.first()
-                        val item1 = orderItems.firstOrNull()
-                        val (namaProd, kemasanProd) = uraiKodeProduk(item1?.kode_produk.orEmpty(), katalogProduk)
-                        val beratKg = (item1?.kemasan ?: kemasanProd)
+                    val rawOrders = resOrders.data.orEmpty()
+                    if (lastOrderCount >= 0 && rawOrders.size > lastOrderCount) {
+                        com.stb.sirabas.util.SoundUtils.playSound(konteksSesi, "whatsapp_audio")
+                    }
+                    lastOrderCount = rawOrders.size
+                    pesananProduksi = rawOrders.map { item ->
+                        val (namaProd, kemasanProd) = uraiKodeProduk(item.kode_produk.orEmpty(), katalogProduk)
+                        val beratKg = (item.kemasan ?: kemasanProd)
                             .trim()
                             .substringBefore(" ")
                             .toIntOrNull() ?: 25
 
                         ProductionOrderUi(
-                            nomorPesanan = nomorInvoice,
-                            namaPelanggan = first.pelanggan.orEmpty().ifBlank { "Pelanggan" },
-                            namaProduk = item1?.nama_produk ?: namaProd,
+                            nomorPesanan = item.nomor_invoice.orEmpty(),
+                            namaPelanggan = item.pelanggan.orEmpty().ifBlank { "Pelanggan" },
+                            namaProduk = item.nama_produk ?: namaProd,
                             beratPerKarungKg = beratKg,
-                            jumlahKarung = item1?.jumlah_sisa ?: item1?.jumlah_diminta ?: 1,
-                            kemasan = item1?.kemasan ?: kemasanProd,
-                            tanggalPesanan = first.tanggal ?: first.dibuat_pada?.take(10) ?: "Hari ini"
+                            jumlahKarung = item.jumlah_sisa ?: item.jumlah_diminta ?: 1,
+                            kemasan = item.kemasan ?: kemasanProd,
+                            tanggalPesanan = item.tanggal ?: item.dibuat_pada?.take(10) ?: "Hari ini"
                         )
                     }
                 }
@@ -1054,6 +1060,7 @@ private fun DashboardProduksiSirabas(
                 scope.launch {
                     when (val res = produksiRepository.scanOrderLabel(nomorPesanan, kodeKarung)) {
                         is ApiResult.Success -> {
+                            com.stb.sirabas.util.SoundUtils.playSound(konteksSesi, "sirabas_scan_berhasil")
                             onPesan("Karung $kodeKarung berhasil dipindai untuk pesanan $nomorPesanan di server.")
                             loadData()
                         }

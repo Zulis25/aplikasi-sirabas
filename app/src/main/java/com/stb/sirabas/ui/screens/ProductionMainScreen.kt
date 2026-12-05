@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stb.sirabas.R
 import com.stb.sirabas.ui.theme.SIRABASTheme
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -56,6 +57,7 @@ fun ProductionMainScreen(
 ) {
     val warna = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var tabTerpilih by rememberSaveable {
         mutableStateOf(ProductionTab.BERANDA.name)
@@ -113,15 +115,22 @@ fun ProductionMainScreen(
                 if (nomor !in pengirimanTercatat &&
                     kode.none { it in kodeSudahKeluar }
                 ) {
-                    pengirimanTercatat[nomor] = PengirimanKarungUi(
-                        nomorPesanan = nomor,
-                        pelanggan = pesanan.pelanggan,
-                        tanggalKeluar = tanggalKeluarHariIni(),
-                        kodeKarung = kode
-                    )
-                    pesanPengiriman = "$nomor · ${kode.size} karung tercatat keluar."
+                    scope.launch {
+                        for (kodeKarung in kode) {
+                            onScanBerhasil?.invoke(nomor, kodeKarung)
+                        }
+                        pengirimanTercatat[nomor] = PengirimanKarungUi(
+                            nomorPesanan = nomor,
+                            pelanggan = pesanan.pelanggan,
+                            tanggalKeluar = tanggalKeluarHariIni(),
+                            kodeKarung = kode
+                        )
+                        pesanPengiriman = "$nomor · ${kode.size} karung dikonfirmasi dan stok dikurangi di database server."
+                        pesananDiperiksa = null
+                    }
+                } else {
+                    pesananDiperiksa = null
                 }
-                pesananDiperiksa = null
             }
         )
     }

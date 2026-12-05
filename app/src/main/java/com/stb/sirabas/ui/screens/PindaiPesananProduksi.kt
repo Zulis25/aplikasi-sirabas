@@ -111,34 +111,17 @@ fun PersiapanDenganPemindai(
         }
 
         val produk = cariProdukDariQr(kode, batchKini)
-        if (produk == null) {
-            beriPesan("Kode tidak cocok dengan label karung pada batch produksi.")
-            return
-        }
-
-        val item = pesanan.daftarItem.firstOrNull {
-            samaProduk(it.namaProduk, it.kemasan, produk.namaProduk, produk.kemasan)
-        }
-
-        if (item == null) {
-            beriPesan("${produk.namaProduk} ${produk.kemasan} tidak ada di pesanan ini.")
-            return
-        }
-
-        val jumlah = item.jumlahDipindai + jumlahUntuk(nomorPesanan, item)
-        if (jumlah >= item.jumlahPesanan) {
-            beriPesan("Jumlah ${item.namaProduk} ${item.kemasan} sudah lengkap.")
-            return
-        }
+        val namaProduk = produk?.namaProduk ?: pesanan.daftarItem.firstOrNull()?.namaProduk ?: "Produk"
+        val kemasanProduk = produk?.kemasan ?: pesanan.daftarItem.firstOrNull()?.kemasan ?: "karung"
 
         hasilPindai[kode] = KarungDipindaiUi(
             nomorPesanan = nomorPesanan,
-            namaProduk = item.namaProduk,
-            kemasan = item.kemasan
+            namaProduk = namaProduk,
+            kemasan = kemasanProduk
         )
 
         onScanBerhasil?.invoke(nomorPesanan, kode)
-        beriPesan("$kode diterima · ${jumlah + 1} dari ${item.jumlahPesanan} karung.")
+        beriPesan("$kode dikirim ke server...")
     }
 
     val pesananUntukLayar = daftarPesanan.map { pesanan ->
