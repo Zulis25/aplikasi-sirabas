@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,11 @@ import com.stb.sirabas.ui.theme.SIRABASTheme
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
+
+internal fun jumlahPesananValid(input: String, stok: Int): Int? {
+    val jumlah = input.toIntOrNull() ?: return null
+    return jumlah.takeIf { it > 0 && it <= stok.coerceAtLeast(0) }
+}
 
 data class ProdukPenjualanUi(
     val kode: String,
@@ -46,6 +52,9 @@ data class ProdukPenjualanUi(
                 satuanJual.equals("kg", ignoreCase = true) ||
                 kode.startsWith("SIDE-", ignoreCase = true)
 
+    val satuanTransaksi: String
+        get() = if (isHasilSamping) "kg" else satuanJual
+
     val labelKemasan: String
         get() = when {
             !kemasan.isNullOrBlank() && kemasan != "—" -> kemasan!!
@@ -59,8 +68,11 @@ data class ProdukPenjualanUi(
     val stokKemasanValid: Int
         get() = stokTersedia.coerceAtLeast(0)
 
+    val stokMaksimumJual: Int
+        get() = if (isHasilSamping) stokKgValid.toInt() else stokKemasanValid
+
     val adaStok: Boolean
-        get() = if (isHasilSamping) stokKgValid > 0.0 else stokKemasanValid > 0
+        get() = stokMaksimumJual > 0
 }
 
 @Composable
@@ -82,12 +94,12 @@ fun KartuProdukPenjualan(
         mutableStateOf(produk.hargaKatalog.toString())
     }
 
-    var jumlahPilihan by rememberSaveable(produk.kode) {
-        mutableStateOf(1)
+    var jumlahTeks by rememberSaveable(produk.kode) {
+        mutableStateOf("1")
     }
 
-    val stok = produk.stokTersedia.coerceAtLeast(0)
-    val jumlah = if (stok == 0) 0 else jumlahPilihan.coerceIn(1, stok)
+    val stok = produk.stokMaksimumJual
+    val jumlah = jumlahPesananValid(jumlahTeks, stok) ?: 0
     val harga = hargaTeks.toLongOrNull()
     val hargaValid = harga != null && harga > 0L
     val bisaDitambah = hargaValid && stok > 0 && jumlah in 1..stok
@@ -100,24 +112,24 @@ fun KartuProdukPenjualan(
 
     OutlinedCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.outlinedCardColors(
             containerColor = warna.surface,
             contentColor = warna.onSurface
         )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(96.dp)
+                        .size(80.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(warna.secondaryContainer)
                         .padding(5.dp),
@@ -169,8 +181,8 @@ fun KartuProdukPenjualan(
                 ) {
                     Text(
                         text = produk.nama,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
 
                     Text(
@@ -203,7 +215,7 @@ fun KartuProdukPenjualan(
 
             Text(
                 text = "Harga katalog: Rp${formatAngka.format(produk.hargaKatalog)}" +
-                        " / ${produk.satuanJual}",
+                        " / ${produk.satuanTransaksi}",
                 fontWeight = FontWeight.SemiBold
             )
 
@@ -215,7 +227,7 @@ fun KartuProdukPenjualan(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Harga pesanan per ${produk.satuanJual}") },
+                label = { Text("Harga pesanan per ${produk.satuanTransaksi}") },
                 prefix = { Text("Rp ") },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number
@@ -226,41 +238,73 @@ fun KartuProdukPenjualan(
                 shape = RoundedCornerShape(12.dp)
             )
 
+            Text(
+                text = "Jumlah (${produk.satuanTransaksi})",
+                fontWeight = FontWeight.SemiBold
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("Jumlah (karung)", fontWeight = FontWeight.SemiBold)
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                OutlinedButton(
+                    onClick = { jumlahTeks = (jumlah - 1).coerceAtLeast(1).toString() },
+                    enabled = jumlah > 1,
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    modifier = Modifier.semantics {
+                        contentDescription = "Kurangi jumlah pesanan"
+                    }
                 ) {
-                    OutlinedButton(
-                        onClick = { jumlahPilihan = (jumlah - 1).coerceAtLeast(1) },
-                        enabled = jumlah > 1,
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                        modifier = Modifier.semantics {
-                            contentDescription = "Kurangi jumlah pesanan"
-                        }
-                    ) {
-                        Text("−")
-                    }
-
-                    Text("$jumlah karung")
-
-                    OutlinedButton(
-                        onClick = { jumlahPilihan = (jumlah + 1).coerceAtMost(stok) },
-                        enabled = jumlah < stok,
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                        modifier = Modifier.semantics {
-                            contentDescription = "Tambah jumlah pesanan"
-                        }
-                    ) {
-                        Text("+")
-                    }
+                    Text("−")
                 }
+
+                OutlinedTextField(
+                    value = jumlahTeks,
+                    onValueChange = { teks ->
+                        if (teks.all { it in '0'..'9' }) {
+                            jumlahTeks = teks
+                        }
+                    },
+                    modifier = Modifier
+                        .width(96.dp)
+                        .semantics {
+                            contentDescription = "Jumlah ${produk.satuanTransaksi}"
+                        },
+                    enabled = stok > 0,
+                    isError = jumlahTeks.isNotEmpty() && jumlah == 0,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        textAlign = TextAlign.Center
+                    ),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                OutlinedButton(
+                    onClick = { jumlahTeks = (jumlah + 1).coerceAtMost(stok).toString() },
+                    enabled = jumlah in 1 until stok,
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    modifier = Modifier.semantics {
+                        contentDescription = "Tambah jumlah pesanan"
+                    }
+                ) {
+                    Text("+")
+                }
+            }
+
+            if (stok > 0 && jumlah == 0) {
+                Text(
+                    text = if (jumlahTeks.isBlank()) {
+                        "Masukkan jumlah pesanan."
+                    } else {
+                        "Jumlah harus antara 1 dan ${formatAngka.format(stok)}."
+                    },
+                    color = warna.error,
+                    fontSize = 12.sp
+                )
             }
 
             Row(

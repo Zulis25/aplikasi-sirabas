@@ -90,7 +90,7 @@ fun LaporanProduksiScreen(
         Text(
             text = "Laporan produksi",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 

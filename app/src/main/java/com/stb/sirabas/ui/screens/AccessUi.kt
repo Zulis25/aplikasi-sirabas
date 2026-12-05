@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stb.sirabas.R
@@ -55,6 +56,45 @@ internal object AccessColors {
 }
 
 @Composable
+internal fun SirabasBackButton(
+    onClick: () -> Unit,
+    label: String = "Kembali",
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 44.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.sirabas_arrow_left),
+            contentDescription = null,
+            tint = if (enabled) {
+                AccessColors.Green
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            },
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            color = if (enabled) {
+                AccessColors.Green
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            },
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
 internal fun AccessPage(
     title: String,
     onBack: () -> Unit,
@@ -90,24 +130,23 @@ internal fun AccessPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = painterResource(
-                                    R.drawable.sirabas_arrow_left
-                                ),
-                                contentDescription = "Kembali",
-                                tint = AccessColors.Green
-                            )
-                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        SirabasBackButton(onClick = onBack)
 
                         Text(
                             text = title,
-                            fontSize = 25.sp,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 22.sp,
+                            lineHeight = 28.sp,
                             color = AccessColors.Ink,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
@@ -124,8 +163,8 @@ internal fun AccessPage(
                 }
 
                 Column(
-                    modifier = areaIsi.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                    modifier = areaIsi.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -139,7 +178,7 @@ internal fun AccessPage(
 
                         Text(
                             text = "SIRABAS",
-                            fontSize = 22.sp,
+                            fontSize = 20.sp,
                             color = AccessColors.Ink,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -202,14 +241,14 @@ internal fun AccessCard(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(
             width = 1.dp,
             color = AccessColors.Border
         )
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )

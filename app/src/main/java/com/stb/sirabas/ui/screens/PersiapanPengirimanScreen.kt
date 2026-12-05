@@ -8,8 +8,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,7 +25,13 @@ fun PersiapanPengirimanScreen(
     // Setiap kode mewakili satu karung fisik.
     val daftarKode = kodeKarungTerpindai.distinct()
     val sudahDipindai = daftarKode.size
-    val sisa = (pesanan.jumlahKarung - sudahDipindai).coerceAtLeast(0)
+    val jumlahKarung = pesanan.jumlahKarung.coerceAtLeast(0)
+    val sisa = (jumlahKarung - sudahDipindai).coerceAtLeast(0)
+    val progres = if (jumlahKarung == 0) {
+        0f
+    } else {
+        (sudahDipindai.toFloat() / jumlahKarung).coerceIn(0f, 1f)
+    }
 
     Column(
         modifier = Modifier
@@ -35,46 +41,38 @@ fun PersiapanPengirimanScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onKembali) {
-            Text("‹ Kembali ke Beranda", color = AccessColors.Green)
-        }
+        SirabasBackButton(onClick = onKembali, label = "Kembali ke Beranda")
 
         Text(
             text = "Persiapan pengiriman",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF123F2E),
-            shape = RoundedCornerShape(18.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "Pesanan ${pesanan.nomorPesanan}",
-                    color = Color(0xFFE3CB91),
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = pesanan.namaPelanggan,
-                    color = Color.White,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${pesanan.namaProduk} · ${pesanan.beratPerKarungKg} kg/karung",
-                    color = Color.White
-                )
-                Text(
-                    text = "Jumlah pesanan: ${pesanan.jumlahKarung} karung",
-                    color = Color.White
-                )
-            }
+        AccessCard {
+            Text(
+                text = "Pesanan ${pesanan.nomorPesanan}",
+                color = AccessColors.Muted,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = pesanan.namaPelanggan,
+                color = AccessColors.Ink,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${pesanan.namaProduk} · ${pesanan.beratPerKarungKg} kg/karung",
+                color = AccessColors.Muted
+            )
+            Text(
+                text = "Jumlah pesanan: $jumlahKarung karung",
+                color = AccessColors.Ink
+            )
         }
 
         AccessCard {
@@ -85,14 +83,20 @@ fun PersiapanPengirimanScreen(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "$sudahDipindai dari ${pesanan.jumlahKarung} karung sudah dipindai",
+                text = "$sudahDipindai dari $jumlahKarung karung sudah dipindai",
                 color = AccessColors.Ink
             )
+            LinearProgressIndicator(
+                progress = { progres },
+                modifier = Modifier.fillMaxWidth(),
+                color = AccessColors.Green,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
             Text(
-                text = if (sisa > 0) {
-                    "Masih perlu dipindai: $sisa karung"
-                } else {
-                    "Jumlah karung pesanan sudah terpenuhi."
+                text = when {
+                    jumlahKarung == 0 -> "Pesanan ini tidak memiliki karung."
+                    sisa > 0 -> "Masih perlu dipindai: $sisa karung"
+                    else -> "Jumlah karung pesanan sudah terpenuhi."
                 },
                 color = AccessColors.Green,
                 fontWeight = FontWeight.SemiBold
@@ -106,7 +110,7 @@ fun PersiapanPengirimanScreen(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccessColors.Green,
-                contentColor = Color.White
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text("Pindai label karung")

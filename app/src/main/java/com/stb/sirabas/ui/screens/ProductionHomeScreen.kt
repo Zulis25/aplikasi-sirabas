@@ -2,30 +2,92 @@ package com.stb.sirabas.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stb.sirabas.R
 import com.stb.sirabas.ui.theme.SIRABASTheme
+import java.math.BigDecimal
 import java.text.NumberFormat
+import java.text.ParsePosition
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import androidx.compose.foundation.clickable
+
+private val polaTanggalProduksi = Regex("""\d{4}-\d{2}-\d{2}""")
+
+internal data class ProduksiHarianUi(
+    val tanggal: String,
+    val namaHari: String,
+    val totalKg: BigDecimal
+)
+
+internal fun buatTrenProduksi7Hari(
+    daftarBatch: List<BatchProduksiUi>,
+    tanggalAcuan: Date
+): List<ProduksiHarianUi> {
+    val formatApi = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+    val parser = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
+        isLenient = false
+    }
+    val totalPerTanggal = mutableMapOf<String, BigDecimal>()
+
+    daftarBatch.forEach { batch ->
+        val tanggalApi = batch.tanggal.trim().take(10)
+        if (!polaTanggalProduksi.matches(tanggalApi)) return@forEach
+
+        val posisi = ParsePosition(0)
+        val tanggal = parser.parse(tanggalApi, posisi)
+            ?.takeIf { posisi.index == tanggalApi.length }
+            ?: return@forEach
+        val kunci = formatApi.format(tanggal)
+        totalPerTanggal[kunci] =
+            (totalPerTanggal[kunci] ?: BigDecimal.ZERO) + batch.beratUtama
+    }
+
+    val hariIni = Calendar.getInstance().apply {
+        time = tanggalAcuan
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    val formatTampil = SimpleDateFormat("d MMMM", Locale.forLanguageTag("id-ID"))
+    val formatNamaHari = SimpleDateFormat("EEE", Locale.forLanguageTag("id-ID"))
+
+    return (6 downTo 0).map { mundur ->
+        val tanggal = (hariIni.clone() as Calendar).apply {
+            add(Calendar.DAY_OF_YEAR, -mundur)
+        }.time
+        val kunci = formatApi.format(tanggal)
+
+        ProduksiHarianUi(
+            tanggal = formatTampil.format(tanggal),
+            namaHari = formatNamaHari.format(tanggal),
+            totalKg = totalPerTanggal[kunci] ?: BigDecimal.ZERO
+        )
+    }
+}
 
 data class ProductionHomeUi(
     val namaPetugas: String,
@@ -61,13 +123,10 @@ fun ProductionHomeScreen(
     onScanBerhasil: (suspend (String, String) -> Boolean)? = null,
     onPeriksaPengiriman: (NotifikasiPesananProduksiUi) -> Unit = {}
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-
     var bukaDaftarPesanan by rememberSaveable {
         mutableStateOf(false)
     }
 
-    val posisiGulir = rememberScrollState()
     val warna = MaterialTheme.colorScheme
 
     if (bukaDaftarPesanan && data != null) {
@@ -85,17 +144,13 @@ fun ProductionHomeScreen(
                     .fillMaxSize()
                     .safeDrawingPadding()
             ) {
-                TextButton(
+                SirabasBackButton(
                     onClick = {
                         bukaDaftarPesanan = false
                     },
+                    label = "Beranda Produksi",
                     modifier = Modifier.padding(start = 8.dp)
-                ) {
-                    Text(
-                        text = "‹ Beranda Produksi",
-                        color = warna.primary
-                    )
-                }
+                )
 
                 HorizontalDivider(
                     color = warna.outlineVariant
@@ -147,244 +202,187 @@ fun ProductionHomeScreen(
                 .safeDrawingPadding(),
             contentAlignment = Alignment.TopCenter
         ) {
-            Column(
+            LazyColumn(
                 modifier = Modifier
                     .widthIn(max = 600.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(posisiGulir)
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Beranda Produksi",
-                        color = warna.onBackground,
-                        fontSize = 27.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Produksi",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = warna.onBackground,
+                                fontWeight = FontWeight.SemiBold
+                            )
 
-                    Text(
-                        text = data?.let {
-                            "Selamat datang, ${it.namaPetugas}"
-                        } ?: "Selamat datang",
-                        color = warna.onSurfaceVariant,
-                        fontSize = 14.sp
-                    )
-
-                    Spacer(Modifier.height(4.dp))
-
-                    HorizontalDivider(
-                        color = warna.outlineVariant,
-                        thickness = 1.dp
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.logo_stb),
-                        contentDescription = "Logo PT Sri Tani Berkah",
-                        modifier = Modifier.size(
-                            width = 80.dp,
-                            height = 60.dp
-                        )
-                    )
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "SIRABAS",
-                            color = warna.onBackground,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-
-                        Text(
-                            text = "PT Sri Tani Berkah",
-                            color = warna.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
+                            Text(
+                                text = data?.let {
+                                    "${it.namaPetugas} · ${it.tanggal}"
+                                } ?: "Data aktivitas produksi",
+                                color = warna.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
 
                         Surface(
-                            color = warna.secondaryContainer,
-                            contentColor = warna.onSecondaryContainer,
-                            shape = RoundedCornerShape(8.dp)
+                            color = warna.primaryContainer,
+                            contentColor = warna.onPrimaryContainer,
+                            shape = RoundedCornerShape(20.dp)
                         ) {
-                            Text(
-                                text = "Petugas Produksi",
-                                modifier = Modifier.padding(
-                                    horizontal = 10.dp,
-                                    vertical = 6.dp
-                                ),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "PENERIMAAN HARI INI",
+                                    color = warna.onPrimaryContainer.copy(alpha = 0.78f),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Text(
+                                    text = data?.let {
+                                        "${formatBerat(it.penerimaanHariIniKg)} kg"
+                                    } ?: "—",
+                                    color = warna.onPrimaryContainer,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Text(
+                                    text = data?.let {
+                                        "${it.jumlahPenerimaan} transaksi · ${it.tanggal}"
+                                    } ?: "Data penerimaan belum tersedia",
+                                    color = warna.onPrimaryContainer.copy(alpha = 0.78f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                HorizontalDivider(
+                                    color = warna.onPrimaryContainer.copy(alpha = 0.18f)
+                                )
+
+                                Text(
+                                    text = data?.let {
+                                        "Stok tersedia · ${formatBerat(it.stokBahanBakuKg)} kg"
+                                    } ?: "Stok bahan baku: —",
+                                    color = warna.onPrimaryContainer,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            ProductionSummaryCard(
+                                title = "Tugas label",
+                                value = data?.jumlahTugasLabel?.toString() ?: "—",
+                                description = "Lot yang perlu dilabeli",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clickable(onClick = onBukaTugasLabel)
+                            )
+
+                            ProductionSummaryCard(
+                                title = "Draf penerimaan",
+                                value = data?.let { "${formatBerat(it.drafPenerimaanKg)} kg" } ?: "—",
+                                description = "Buka atau lanjutkan draf",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clickable(onClick = onBukaDraf)
                             )
                         }
-                    }
-                }
 
-                // Kartu utama tetap hijau tua dengan teks terang.
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF123F2E),
-                    contentColor = Color.White,
-                    shape = RoundedCornerShape(18.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "PENERIMAAN HARI INI",
-                            color = Color(0xFFDCECAD),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+                        ProductionTrendCard(batchProduksi)
 
-                        if (data != null) {
-                            Text(
-                                text = data.tanggal,
-                                color = Color(0xFFDCECAD),
-                                fontSize = 12.sp
-                            )
-                        }
-
-                        Text(
-                            text = data?.let {
-                                "${formatBerat(it.penerimaanHariIniKg)} kg"
-                            } ?: "—",
-                            color = Color.White,
-                            fontSize = 34.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Text(
-                            text = data?.let {
-                                "${it.jumlahPenerimaan} penerimaan tercatat"
-                            } ?: "Data penerimaan belum tersedia",
-                            color = Color(0xFFDCECAD),
-                            fontSize = 13.sp
-                        )
-
-                        HorizontalDivider(
-                            color = Color.White.copy(alpha = 0.25f)
-                        )
-
-                        Text(
-                            text = data?.let {
-                                "Stok bahan baku tersedia: " +
-                                        "${formatBerat(it.stokBahanBakuKg)} kg"
-                            } ?: "Stok bahan baku: —",
-                            color = Color(0xFFDCECAD),
-                            fontSize = 13.sp,
-                            lineHeight = 20.sp
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ProductionSummaryCard(
-                        title = "Tugas label",
-                        value = data?.jumlahTugasLabel?.toString() ?: "—",
-                        description = "Lot yang perlu dilabeli",
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(onClick = onBukaTugasLabel)
-                    )
-
-                    ProductionSummaryCard(
-                        title = "Draf penerimaan",
-                        value = data?.let { "${formatBerat(it.drafPenerimaanKg)} kg" } ?: "—",
-                        description = "Buka atau lanjutkan draf",
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(onClick = onBukaDraf)
-                    )
-                }
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Pesanan perlu disiapkan",
-                        color = warna.onBackground,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        text = "Pesanan dari bagian penjualan.",
-                        color = warna.onSurfaceVariant,
-                        fontSize = 13.sp
-                    )
-
-                    if (data != null && data.pesanan.isNotEmpty()) {
-                        TextButton(
-                            onClick = {
-                                bukaDaftarPesanan = true
-                            },
-                            contentPadding = PaddingValues(
-                                horizontal = 0.dp
-                            )
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Lihat daftar pesanan ›",
-                                color = warna.primary,
+                                text = "Pesanan perlu disiapkan",
+                                color = warna.onBackground,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
+
+                            Text(
+                                text = "Pesanan dari bagian penjualan.",
+                                color = warna.onSurfaceVariant,
+                                fontSize = 13.sp
+                            )
+
+                            if (data != null && data.pesanan.isNotEmpty()) {
+                                TextButton(
+                                    onClick = {
+                                        bukaDaftarPesanan = true
+                                    },
+                                    contentPadding = PaddingValues(
+                                        horizontal = 0.dp
+                                    )
+                                ) {
+                                    Text(
+                                        text = "Lihat daftar pesanan ›",
+                                        color = warna.primary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
                         }
                     }
                 }
 
                 when {
                     data == null -> {
-                        AccessCard {
-                            Text(
-                                text = "Data pesanan belum tersedia",
-                                color = warna.onSurface,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        item {
+                            AccessCard {
+                                Text(
+                                    text = "Data pesanan belum tersedia",
+                                    color = warna.onSurface,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
 
                     data.pesanan.isEmpty() -> {
-                        AccessCard {
-                            Text(
-                                text = "Belum ada pesanan yang perlu disiapkan",
-                                color = warna.onSurface,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        item {
+                            AccessCard {
+                                Text(
+                                    text = "Belum ada pesanan yang perlu disiapkan",
+                                    color = warna.onSurface,
+                                    fontWeight = FontWeight.SemiBold
+                                )
 
-                            Text(
-                                text = "Pesanan baru akan ditampilkan di sini.",
-                                color = warna.onSurfaceVariant,
-                                fontSize = 13.sp,
-                                lineHeight = 20.sp
-                            )
+                                Text(
+                                    text = "Pesanan baru akan ditampilkan di sini.",
+                                    color = warna.onSurfaceVariant,
+                                    fontSize = 13.sp,
+                                    lineHeight = 20.sp
+                                )
+                            }
                         }
                     }
 
                     else -> {
-                        data.pesanan.forEach { pesanan ->
+                        itemsIndexed(
+                            items = data.pesanan,
+                            key = { index, pesanan -> "${pesanan.nomorPesanan}-$index" }
+                        ) { _, pesanan ->
                             ProductionOrderCard(pesanan)
                         }
                     }
                 }
-
-                Spacer(Modifier.height(12.dp))
             }
         }
     }
@@ -411,9 +409,9 @@ private fun ProductionSummaryCard(
     ) {
         Column(
             modifier = Modifier
-                .heightIn(min = 130.dp)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .heightIn(min = 108.dp)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = title,
@@ -424,8 +422,8 @@ private fun ProductionSummaryCard(
             Text(
                 text = value,
                 color = warna.onSurface,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
             )
 
             Text(
@@ -446,8 +444,8 @@ private fun ProductionOrderCard(
 
     AccessCard {
         Surface(
-            color = warna.tertiaryContainer,
-            contentColor = warna.onTertiaryContainer,
+            color = warna.secondaryContainer,
+            contentColor = warna.onSecondaryContainer,
             shape = RoundedCornerShape(8.dp)
         ) {
             Text(
@@ -464,8 +462,8 @@ private fun ProductionOrderCard(
         Text(
             text = pesanan.namaPelanggan,
             color = warna.onSurface,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold
         )
 
         Text(
@@ -501,6 +499,190 @@ private fun ProductionOrderCard(
     }
 }
 
+@Composable
+private fun ProductionTrendCard(batchProduksi: List<BatchProduksiUi>) {
+    val warna = MaterialTheme.colorScheme
+    val tren = remember(batchProduksi) {
+        buatTrenProduksi7Hari(batchProduksi, Date())
+    }
+    val totalMinggu = tren.fold(BigDecimal.ZERO) { total, hari ->
+        total + hari.totalKg
+    }
+    val nilaiTertinggi = tren.maxOfOrNull { it.totalKg }
+        ?.coerceAtLeast(BigDecimal.ONE)
+        ?: BigDecimal.ONE
+    var hariTerpilih by remember(tren) {
+        mutableStateOf(
+            tren.indexOfLast { it.totalKg.signum() > 0 }.coerceAtLeast(0)
+        )
+    }
+    val hariDipilih = tren.getOrNull(hariTerpilih)
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = warna.surface,
+        contentColor = warna.onSurface,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, warna.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "Produksi harian",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Hasil utama · 7 hari terakhir",
+                        color = warna.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "TOTAL",
+                        color = warna.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Text(
+                        text = "${formatBerat(totalMinggu.toDouble())} kg",
+                        color = warna.primary,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            if (hariDipilih != null && totalMinggu.signum() > 0) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = warna.secondaryContainer,
+                    contentColor = warna.onSecondaryContainer,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 10.dp
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Hari dipilih",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                            Text(
+                                text = "${hariDipilih.namaHari}, ${hariDipilih.tanggal}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Text(
+                            text = "${formatBerat(hariDipilih.totalKg.toDouble())} kg",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            if (totalMinggu.signum() == 0) {
+                Text(
+                    text = "Belum ada hasil produksi dalam 7 hari terakhir.",
+                    color = warna.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    tren.forEachIndexed { index, hari ->
+                        val proporsi = (
+                            hari.totalKg.toDouble() / nilaiTertinggi.toDouble()
+                        ).toFloat().coerceIn(0f, 1f)
+                        val tinggi = if (hari.totalKg.signum() > 0) {
+                            (68.dp * proporsi).coerceAtLeast(4.dp)
+                        } else {
+                            2.dp
+                        }
+                        val terpilih = index == hariTerpilih
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .selectable(
+                                    selected = terpilih,
+                                    onClick = { hariTerpilih = index },
+                                    role = Role.RadioButton
+                                )
+                                .semantics {
+                                    contentDescription =
+                                        "${hari.namaHari}, ${hari.tanggal}, " +
+                                            "${formatBerat(hari.totalKg.toDouble())} kilogram"
+                                }
+                                .padding(vertical = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(72.dp),
+                                contentAlignment = Alignment.BottomCenter
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(16.dp)
+                                        .fillMaxHeight()
+                                        .background(
+                                            warna.surfaceVariant,
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(16.dp)
+                                        .height(tinggi)
+                                        .background(
+                                            if (terpilih) warna.primary else warna.primary.copy(alpha = 0.48f),
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                )
+                            }
+                            Text(
+                                text = hari.namaHari,
+                                color = warna.onSurfaceVariant,
+                                fontSize = 10.sp,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = hari.tanggal.substringBefore(" "),
+                                color = warna.onSurface,
+                                fontSize = 11.sp,
+                                fontWeight = if (terpilih) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun formatBerat(value: Double): String {
     return NumberFormat.getNumberInstance(
         Locale.forLanguageTag("id-ID")
@@ -530,6 +712,31 @@ private fun contohBerandaProduksi(): ProductionHomeUi {
     )
 }
 
+private fun contohBatchGrafik(): List<BatchProduksiUi> {
+    val formatTanggal = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+    return listOf(0 to 850, -2 to 620, -5 to 940).mapIndexed { index, (mundur, hasilKg) ->
+        val tanggal = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, mundur)
+        }.time
+        BatchProduksiUi(
+            kode = "PRD-PREVIEW-$index",
+            tanggal = formatTanggal.format(tanggal),
+            kodeBahan = "BM-PREVIEW",
+            beratInput = BigDecimal("1000"),
+            rincian = RincianHasilProduksiUi(
+                hasilUtama = listOf(
+                    HasilUtamaProduksiUi(
+                        namaProduk = "Beras Premium",
+                        kemasan = "25 kg",
+                        beratKg = BigDecimal(hasilKg)
+                    )
+                ),
+                hasilSamping = emptyList()
+            )
+        )
+    }
+}
+
 @Preview(
     name = "Beranda Produksi · Terang",
     showBackground = true,
@@ -540,7 +747,8 @@ private fun contohBerandaProduksi(): ProductionHomeUi {
 fun ProductionHomeScreenPreview() {
     SIRABASTheme(darkTheme = false) {
         ProductionHomeScreen(
-            data = contohBerandaProduksi()
+            data = contohBerandaProduksi(),
+            batchProduksi = contohBatchGrafik()
         )
     }
 }
@@ -555,7 +763,8 @@ fun ProductionHomeScreenPreview() {
 private fun ProductionHomeScreenDarkPreview() {
     SIRABASTheme(darkTheme = true) {
         ProductionHomeScreen(
-            data = contohBerandaProduksi()
+            data = contohBerandaProduksi(),
+            batchProduksi = contohBatchGrafik()
         )
     }
 }

@@ -1,19 +1,21 @@
 package com.stb.sirabas.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -22,13 +24,97 @@ import androidx.compose.ui.unit.sp
 import com.stb.sirabas.R
 import com.stb.sirabas.ui.theme.SIRABASTheme
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.text.NumberFormat
+import java.text.ParsePosition
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 data class PenjualanHarianUi(
     val tanggal: String,
-    val totalRupiah: Long
+    val namaHari: String,
+    val totalRupiah: BigInteger
 )
+
+internal fun buatTrenPenjualan7Hari(
+    daftarInvoice: List<InvoicePenjualanUi>,
+    tanggalAcuan: Date
+): List<PenjualanHarianUi> {
+    val formatTanggalApi = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+    val formatTanggalTampil = SimpleDateFormat(
+        "d MMMM",
+        Locale.forLanguageTag("id-ID")
+    )
+    val formatNamaHari = SimpleDateFormat(
+        "EEE",
+        Locale.forLanguageTag("id-ID")
+    )
+
+    val penjualanPerTanggal = daftarInvoice.mapNotNull { invoice ->
+        val tanggal = parseTanggalInvoice(invoice.tanggal) ?: return@mapNotNull null
+        formatTanggalApi.format(tanggal) to invoice.total
+    }.groupBy(
+        keySelector = { it.first },
+        valueTransform = { it.second }
+    )
+
+    val hariIni = Calendar.getInstance().apply {
+        time = tanggalAcuan
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+
+    return (6 downTo 0).map { mundur ->
+        val kalenderHari = (hariIni.clone() as Calendar).apply {
+            add(Calendar.DAY_OF_YEAR, -mundur)
+        }
+        val tanggal = kalenderHari.time
+        val kunciTanggal = formatTanggalApi.format(tanggal)
+        val total = penjualanPerTanggal[kunciTanggal]
+            .orEmpty()
+            .fold(BigInteger.ZERO) { jumlah, nilai -> jumlah + nilai }
+
+        PenjualanHarianUi(
+            tanggal = formatTanggalTampil.format(tanggal),
+            namaHari = formatNamaHari.format(tanggal),
+            totalRupiah = total
+        )
+    }
+}
+
+private fun parseTanggalInvoice(teks: String): Date? {
+    val teksBersih = teks.trim()
+    val tanggalIso = Regex("""^(\d{4}-\d{2}-\d{2})(?:[T ].*)?$""")
+        .matchEntire(teksBersih)
+        ?.groupValues
+        ?.get(1)
+    val teksUntukDibaca = tanggalIso ?: teksBersih
+    val formatDanLocale = if (tanggalIso != null) {
+        listOf("yyyy-MM-dd" to Locale.ROOT)
+    } else {
+        listOf(
+            "d MMMM yyyy" to Locale.forLanguageTag("id-ID"),
+            "d MMM yyyy" to Locale.forLanguageTag("id-ID"),
+            "d MMMM yyyy" to Locale.ENGLISH,
+            "d MMM yyyy" to Locale.ENGLISH
+        )
+    }
+
+    formatDanLocale.forEach { (pola, locale) ->
+        val posisi = ParsePosition(0)
+        val tanggal = SimpleDateFormat(pola, locale).apply {
+            isLenient = false
+        }.parse(teksUntukDibaca, posisi)
+        if (tanggal != null && posisi.index == teksUntukDibaca.length) {
+            return tanggal
+        }
+    }
+    return null
+}
 
 data class ItemPesananUi(
     val produk: ProdukPenjualanUi,
@@ -79,7 +165,7 @@ fun BerandaPenjualanScreen(
         color = warna.background,
         contentColor = warna.onBackground
     ) {
-        Column {
+        Column(modifier = Modifier.imePadding()) {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(16.dp),
@@ -89,12 +175,13 @@ fun BerandaPenjualanScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "Beranda Penjualan",
-                            fontSize = 27.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Selamat datang, $namaPetugas",
-                            color = warna.onSurfaceVariant
+                            text = "Petugas: $namaPetugas",
+                            color = warna.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(Modifier.height(4.dp))
                         HorizontalDivider(color = warna.outlineVariant)
@@ -137,8 +224,8 @@ fun BerandaPenjualanScreen(
                                 Text(
                                     text = judul,
                                     modifier = Modifier.weight(1f),
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
                                     text = "${produkDalamKelompok.size} produk",
@@ -190,8 +277,8 @@ fun BerandaPenjualanScreen(
                             )
                             Text(
                                 text = "Rp${formatAngka.format(total)}",
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
 
@@ -228,74 +315,147 @@ private fun GrafikHarianPenjualan(
     data: List<PenjualanHarianUi>,
     formatAngka: NumberFormat
 ) {
-    val harian = data.takeLast(7)
-    val tertinggi = (harian.maxOfOrNull { it.totalRupiah } ?: 0L)
-        .coerceAtLeast(1L)
+    val warna = MaterialTheme.colorScheme
+    val totalMinggu = data.fold(BigInteger.ZERO) { total, hari ->
+        total + hari.totalRupiah
+    }
+    val nilaiTertinggi = data.maxOfOrNull { it.totalRupiah }
+        ?.coerceAtLeast(BigInteger.ONE)
+        ?: BigInteger.ONE
+    var hariTerpilih by remember(data) {
+        mutableIntStateOf(
+            data.indexOfLast { it.totalRupiah.signum() > 0 }.coerceAtLeast(0)
+        )
+    }
+    val detailHari = data.getOrNull(hariTerpilih)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF123F2E),
-        contentColor = Color.White,
-        shape = RoundedCornerShape(18.dp)
+        color = warna.surface,
+        contentColor = warna.onSurface,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, warna.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Tren penjualan harian",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+                text = "Penjualan harian",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
             )
 
-            val terakhir = harian.lastOrNull()
-            if (terakhir == null) {
-                Text("Belum ada data penjualan.")
-            } else {
-                Text(
-                    text = "${terakhir.tanggal} · Rp${formatAngka.format(terakhir.totalRupiah)}",
-                    color = Color(0xFFE3CB91)
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Total · 7 hari",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = warna.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Rp${formatAngka.format(totalMinggu)}",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
 
+                if (detailHari != null) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text(
+                            text = "${detailHari.namaHari}, ${detailHari.tanggal}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = warna.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "Rp${formatAngka.format(detailHari.totalRupiah)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            if (totalMinggu.signum() == 0) {
+                Text(
+                    text = "Belum ada transaksi dalam 7 hari terakhir.",
+                    color = warna.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    harian.forEach { hari ->
-                        val proporsi = (hari.totalRupiah.toDouble() / tertinggi)
-                            .coerceIn(0.0, 1.0)
-                            .toFloat()
+                    data.forEachIndexed { index, hari ->
+                        val proporsi = (
+                                hari.totalRupiah.toDouble() / nilaiTertinggi.toDouble()
+                                ).toFloat().coerceIn(0f, 1f)
+                        val tinggiTarget = if (hari.totalRupiah.signum() > 0) {
+                            (76.dp * proporsi).coerceAtLeast(3.dp)
+                        } else {
+                            2.dp
+                        }
+                        val terpilih = index == hariTerpilih
 
                         Column(
-                            modifier = Modifier.weight(1f).semantics {
-                                contentDescription =
-                                    "${hari.tanggal}, Rp${formatAngka.format(hari.totalRupiah)}"
-                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .selectable(
+                                    selected = terpilih,
+                                    onClick = { hariTerpilih = index },
+                                    role = Role.RadioButton
+                                )
+                                .semantics {
+                                    contentDescription =
+                                        "${hari.namaHari}, ${hari.tanggal}, " +
+                                                "Rp${formatAngka.format(hari.totalRupiah)}"
+                                }
+                                .padding(vertical = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Box(
-                                modifier = Modifier.height(64.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(80.dp),
                                 contentAlignment = Alignment.BottomCenter
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .width(18.dp)
-                                        .height(64.dp * proporsi)
+                                        .height(tinggiTarget)
                                         .background(
-                                            Color(0xFFA8D5AC),
-                                            RoundedCornerShape(
+                                            color = if (terpilih) warna.primary else warna.primary.copy(alpha = 0.48f),
+                                            shape = RoundedCornerShape(
                                                 topStart = 4.dp,
                                                 topEnd = 4.dp
                                             )
                                         )
                                 )
                             }
-
+                            Text(
+                                text = hari.namaHari,
+                                color = warna.onSurfaceVariant,
+                                fontSize = 10.sp,
+                                maxLines = 1
+                            )
                             Text(
                                 text = hari.tanggal.substringBefore(" "),
-                                fontSize = 12.sp
+                                color = warna.onSurface,
+                                fontSize = 11.sp,
+                                fontWeight = if (terpilih) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1
                             )
                         }
                     }
@@ -312,8 +472,8 @@ private fun BerandaPenjualanPreview() {
         BerandaPenjualanScreen(
             namaPetugas = "Rina",
             trenHarian = listOf(
-                PenjualanHarianUi("10 Nov", 750_000L),
-                PenjualanHarianUi("11 Nov", 950_000L)
+                PenjualanHarianUi("10 November", "Sen", BigInteger.valueOf(750_000L)),
+                PenjualanHarianUi("11 November", "Sel", BigInteger.valueOf(950_000L))
             ),
             hasilProduksi = listOf(
                 ProdukPenjualanUi(

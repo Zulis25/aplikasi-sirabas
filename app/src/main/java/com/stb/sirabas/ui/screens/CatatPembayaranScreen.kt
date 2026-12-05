@@ -90,17 +90,12 @@ fun CatatPembayaranScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            TextButton(
-                onClick = onKembali,
-                contentPadding = PaddingValues(horizontal = 0.dp)
-            ) {
-                Text("‹  Kembali ke invoice", color = AccessColors.Green)
-            }
+            SirabasBackButton(onClick = onKembali, label = "Kembali ke invoice")
 
             Text(
                 text = "Catat pembayaran",
                 color = AccessColors.Ink,
-                fontSize = 26.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
 
@@ -131,7 +126,7 @@ fun CatatPembayaranScreen(
 
                     Text(
                         text = rupiah(sisaSebelum),
-                        fontSize = 28.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }

@@ -120,7 +120,7 @@ fun PendingActivationScreen(
             Text(
                 text = titleText,
                 color = AccessColors.Ink,
-                fontSize = 28.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )

@@ -80,7 +80,7 @@ fun StokBahanBakuScreen(
                     Text(
                         text = "Stok Gudang",
                         color = warna.onBackground,
-                        fontSize = 27.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold
                     )
 
@@ -144,7 +144,7 @@ fun StokBahanBakuScreen(
                                 text = stokTersediaKg?.let {
                                     kg(it)
                                 } ?: "Saldo belum tersedia",
-                                fontSize = 30.sp,
+                                fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }

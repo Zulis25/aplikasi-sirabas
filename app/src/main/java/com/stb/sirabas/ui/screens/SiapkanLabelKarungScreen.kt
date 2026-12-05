@@ -73,14 +73,12 @@ fun SiapkanLabelKarungScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onKembali) {
-            Text("‹ Kembali ke hasil produksi", color = AccessColors.Green)
-        }
+        SirabasBackButton(onClick = onKembali, label = "Kembali ke hasil produksi")
 
         Text(
             text = "Siapkan label karung",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -97,7 +95,7 @@ fun SiapkanLabelKarungScreen(
                 Text(
                     text = kodeBatch,
                     color = Color.White,
-                    fontSize = 28.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text("Lot bahan asal: $kodeLot", color = Color.White)

@@ -74,14 +74,12 @@ fun FormProdukReturScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        TextButton(onClick = onKembali) {
-            Text("‹ Kembali ke produk retur", color = AccessColors.Green)
-        }
+        SirabasBackButton(onClick = onKembali, label = "Kembali ke produk retur")
 
         Text(
             text = "Catat retur",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 

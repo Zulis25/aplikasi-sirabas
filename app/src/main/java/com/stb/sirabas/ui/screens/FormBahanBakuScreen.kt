@@ -111,14 +111,12 @@ fun FormBahanBakuScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            TextButton(onClick = onKembali) {
-                Text("← Kembali ke daftar", color = AccessColors.Green)
-            }
+            SirabasBackButton(onClick = onKembali, label = "Kembali ke daftar")
 
             Text(
                 text = "Tambah bahan masuk",
                 color = AccessColors.Ink,
-                fontSize = 26.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
 

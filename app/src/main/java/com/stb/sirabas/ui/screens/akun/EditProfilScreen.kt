@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stb.sirabas.ui.screens.SirabasBackButton
 import com.stb.sirabas.ui.theme.SIRABASTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -67,14 +68,12 @@ fun EditProfilScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onKembali) {
-            Text("‹ Kembali ke akun")
-        }
+        SirabasBackButton(onClick = onKembali, label = "Kembali ke akun")
 
         Text(
             text = "Edit profil",
             color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 

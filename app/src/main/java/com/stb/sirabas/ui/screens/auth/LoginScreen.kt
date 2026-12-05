@@ -144,7 +144,7 @@ fun LoginScreen(
                         R.drawable.logo_stb
                     ),
                     contentDescription = "Logo PT Sri Tani Berkah",
-                    modifier = Modifier.size(56.dp)
+                    modifier = Modifier.size(48.dp)
                 )
 
                 Column(
@@ -153,7 +153,7 @@ fun LoginScreen(
                     Text(
                         text = "SIRABAS",
                         color = AccessColors.Ink,
-                        fontSize = 23.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
 
@@ -166,13 +166,13 @@ fun LoginScreen(
             }
 
             Spacer(
-                modifier = Modifier.height(44.dp)
+                modifier = Modifier.height(32.dp)
             )
 
             Text(
                 text = "Selamat datang",
                 color = AccessColors.Ink,
-                fontSize = 30.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
             )
 
@@ -189,7 +189,7 @@ fun LoginScreen(
             )
 
             Spacer(
-                modifier = Modifier.height(32.dp)
+                modifier = Modifier.height(24.dp)
             )
 
             // USERNAME

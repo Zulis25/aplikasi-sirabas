@@ -63,7 +63,7 @@ fun AkunScreen(
         Text(
             text = "Akun",
             color = warna.onBackground,
-            fontSize = 28.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 

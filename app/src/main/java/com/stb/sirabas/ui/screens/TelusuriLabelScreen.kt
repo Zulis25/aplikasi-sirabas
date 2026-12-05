@@ -54,7 +54,7 @@ fun TelusuriLabelScreen(karung: JejakKarungUi) {
         Text(
             text = "Telusuri label",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -76,7 +76,7 @@ fun TelusuriLabelScreen(karung: JejakKarungUi) {
                 )
                 Text(
                     text = karung.kodeKarung,
-                    fontSize = 25.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text("${karung.namaProduk} · ${karung.kemasan}")

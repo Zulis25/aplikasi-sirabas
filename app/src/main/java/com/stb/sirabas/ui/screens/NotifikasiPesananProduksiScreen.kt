@@ -46,7 +46,7 @@ fun NotifikasiPesananProduksiScreen(
             Text(
                 text = "Pesanan dari Penjualan",
                 color = AccessColors.Ink,
-                fontSize = 25.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
         }

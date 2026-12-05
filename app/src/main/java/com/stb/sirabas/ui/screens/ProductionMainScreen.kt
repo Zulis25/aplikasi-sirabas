@@ -320,16 +320,15 @@ fun ProductionMainScreen(
                                 Column(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
-                                    TextButton(
+                                    SirabasBackButton(
                                         onClick = {
                                             halamanProduksi = "menu"
                                         },
+                                        label = "Menu Produksi",
                                         modifier = Modifier.padding(
                                             start = 8.dp
                                         )
-                                    ) {
-                                        Text("‹ Menu Produksi")
-                                    }
+                                    )
 
                                     HorizontalDivider(
                                         color = warna.outlineVariant
@@ -466,16 +465,15 @@ fun ProductionMainScreen(
                                 Column(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
-                                    TextButton(
+                                    SirabasBackButton(
                                         onClick = {
                                             halamanProduksi = "menu"
                                         },
+                                        label = "Menu Produksi",
                                         modifier = Modifier.padding(
                                             start = 8.dp
                                         )
-                                    ) {
-                                        Text("‹ Menu Produksi")
-                                    }
+                                    )
 
                                     HorizontalDivider(
                                         color = warna.outlineVariant
@@ -564,7 +562,7 @@ private fun MenuUtamaProduksi(
         Text(
             text = "Produksi",
             color = warna.onBackground,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -687,7 +685,7 @@ private fun ProductionSectionScreen(
         Text(
             text = judul,
             color = warna.onBackground,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 

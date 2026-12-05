@@ -42,14 +42,12 @@ fun KonfirmasiPengirimanScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onKembali) {
-            Text("‹ Kembali ke persiapan pengiriman", color = AccessColors.Green)
-        }
+        SirabasBackButton(onClick = onKembali, label = "Kembali ke persiapan pengiriman")
 
         Text(
             text = "Konfirmasi pengiriman",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -70,7 +68,7 @@ fun KonfirmasiPengirimanScreen(
                 Text(
                     text = pesanan.namaPelanggan,
                     color = Color.White,
-                    fontSize = 25.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
             }

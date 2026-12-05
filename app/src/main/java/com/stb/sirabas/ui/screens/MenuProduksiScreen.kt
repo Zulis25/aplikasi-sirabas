@@ -34,7 +34,7 @@ fun MenuProduksiScreen(
         Text(
             text = "Produksi",
             color = AccessColors.Ink,
-            fontSize = 28.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -105,7 +105,7 @@ private fun KartuMenuProduksi(
 
             Text(
                 text = "›",
-                fontSize = 26.sp,
+                fontSize = 22.sp,
                 color = AccessColors.Green
             )
         }

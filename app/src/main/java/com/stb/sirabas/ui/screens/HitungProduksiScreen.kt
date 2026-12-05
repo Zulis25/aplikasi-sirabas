@@ -148,13 +148,11 @@ private fun FormHitungProduksi(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onKembali) {
-            Text("← Kembali", color = AccessColors.Green)
-        }
+        SirabasBackButton(onClick = onKembali)
 
         Text(
             text = "Hasil Produksi",
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = AccessColors.Ink
         )

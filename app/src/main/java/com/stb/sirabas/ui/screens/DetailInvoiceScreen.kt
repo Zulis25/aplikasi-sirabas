@@ -67,7 +67,7 @@ fun DetailInvoiceScreen(
             Text(
                 text = "Detail invoice",
                 color = AccessColors.Ink,
-                fontSize = 26.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
 

@@ -40,7 +40,7 @@ fun PengirimanTercatatScreen(
         Text(
             text = "Pengiriman tercatat",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -61,7 +61,7 @@ fun PengirimanTercatatScreen(
                 Text(
                     text = pesanan.namaPelanggan,
                     color = Color.White,
-                    fontSize = 25.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(

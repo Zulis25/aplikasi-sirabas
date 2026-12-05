@@ -73,7 +73,7 @@ fun HasilPindaiKarungScreen(
         Text(
             text = "Hasil pemindaian",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 

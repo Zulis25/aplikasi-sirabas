@@ -56,12 +56,11 @@ fun CariLabelKarungScreen(
                 .fillMaxSize()
                 .background(AccessColors.Background)
         ) {
-            TextButton(
+            SirabasBackButton(
                 onClick = { kodeTerpilih = null },
+                label = "Cari label",
                 modifier = Modifier.padding(start = 8.dp)
-            ) {
-                Text("‹  Cari label", color = AccessColors.Green)
-            }
+            )
 
             Box(modifier = Modifier.weight(1f)) {
                 TelusuriLabelScreen(karung = karungTerpilih)
@@ -97,7 +96,7 @@ private fun FormCariLabelKarung(
         Text(
             text = "Cari label karung",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 

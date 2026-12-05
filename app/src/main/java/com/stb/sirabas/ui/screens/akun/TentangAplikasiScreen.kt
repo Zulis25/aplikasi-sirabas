@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stb.sirabas.R
+import com.stb.sirabas.ui.screens.SirabasBackButton
 import com.stb.sirabas.ui.theme.SIRABASTheme
 
 @Composable
@@ -44,14 +45,12 @@ fun TentangAplikasiScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onKembali) {
-            Text("‹ Kembali ke akun")
-        }
+        SirabasBackButton(onClick = onKembali, label = "Kembali ke akun")
 
         Text(
             text = "Tentang aplikasi",
             color = warna.onBackground,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -82,7 +81,7 @@ fun TentangAplikasiScreen(
                 Text(
                     text = "SIRABAS",
                     color = Color.White,
-                    fontSize = 26.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
 

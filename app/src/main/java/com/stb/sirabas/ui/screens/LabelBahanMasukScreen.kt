@@ -42,13 +42,11 @@ fun LabelBahanMasukScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onKembali) {
-            Text("‹ Kembali ke Label & Cetak", color = AccessColors.Green)
-        }
+        SirabasBackButton(onClick = onKembali, label = "Kembali ke Label & Cetak")
 
         Text(
             text = "Label bahan masuk",
-            fontSize = 28.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = AccessColors.Ink
         )

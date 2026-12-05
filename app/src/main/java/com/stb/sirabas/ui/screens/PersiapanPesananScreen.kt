@@ -50,17 +50,12 @@ fun PersiapanPesananScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            TextButton(
-                onClick = onKembali,
-                contentPadding = PaddingValues(horizontal = 0.dp)
-            ) {
-                Text("‹  Daftar pesanan", color = AccessColors.Green)
-            }
+            SirabasBackButton(onClick = onKembali, label = "Daftar pesanan")
 
             Text(
                 text = "Persiapan pesanan",
                 color = AccessColors.Ink,
-                fontSize = 26.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
 

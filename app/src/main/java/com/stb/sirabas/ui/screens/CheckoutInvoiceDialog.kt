@@ -207,7 +207,7 @@ private fun IsiCheckoutInvoice(
                 val totalProduk = jumlahPerProduk.getValue(produk.kode)
 
                 jumlah >= 0 &&
-                        totalProduk <= produk.stokTersedia.toLong() &&
+                        totalProduk <= produk.stokMaksimumJual.toLong() &&
                         (jumlah == 0 || (hargaValid[index] ?: 0L) > 0L)
             }
 
@@ -319,7 +319,7 @@ private fun IsiCheckoutInvoice(
                             }
 
                             Text(
-                                text = "${jumlahInput[index]} ${produk.satuanJual}",
+                                text = "${jumlahInput[index]} ${produk.satuanTransaksi}",
                                 modifier = Modifier.weight(1f),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 fontWeight = FontWeight.SemiBold
@@ -327,13 +327,13 @@ private fun IsiCheckoutInvoice(
 
                             OutlinedButton(
                                 enabled = jumlahPerProduk.getValue(produk.kode) <
-                                        produk.stokTersedia.toLong(),
+                                        produk.stokMaksimumJual.toLong(),
                                 onClick = {
                                     val totalSaatIni = keranjang.indices
                                         .filter { keranjang[it].produk.kode == produk.kode }
                                         .sumOf { jumlahInput[it].toLong() }
 
-                                    if (totalSaatIni < produk.stokTersedia.toLong()) {
+                                    if (totalSaatIni < produk.stokMaksimumJual.toLong()) {
                                         jumlahInput = ArrayList(jumlahInput).apply {
                                             this[index] = this[index] + 1
                                         }
@@ -361,7 +361,7 @@ private fun IsiCheckoutInvoice(
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Harga per ${produk.satuanJual}") },
+                            label = { Text("Harga per ${produk.satuanTransaksi}") },
                             prefix = { Text("Rp ") },
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Number
@@ -444,6 +444,11 @@ private fun IsiCheckoutInvoice(
                         } else {
                             item.copy(
                                 jumlah = jumlahAkhir,
+                                jumlahKg = if (item.produk.isHasilSamping) {
+                                    jumlahAkhir.toDouble()
+                                } else {
+                                    item.jumlahKg
+                                },
                                 hargaSatuan = hargaInput[index].toLong()
                             )
                         }
@@ -464,12 +469,11 @@ private fun IsiCheckoutInvoice(
                 Text("Konfirmasi invoice")
             }
 
-            TextButton(
+            SirabasBackButton(
                 onClick = onTutup,
+                label = "Kembali ke pesanan",
                 modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Text("Kembali ke pesanan", color = hijau)
-            }
+            )
         }
     }
 }

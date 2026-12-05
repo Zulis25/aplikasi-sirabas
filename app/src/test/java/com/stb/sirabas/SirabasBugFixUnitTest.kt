@@ -5,8 +5,13 @@ import com.stb.sirabas.data.remote.InvoiceRequest
 import com.stb.sirabas.data.remote.InvoiceItemRequest
 import com.stb.sirabas.ui.screens.BatchProduksiUi
 import com.stb.sirabas.ui.screens.HasilUtamaProduksiUi
+import com.stb.sirabas.ui.screens.InvoicePenjualanUi
+import com.stb.sirabas.ui.screens.ItemPesananUi
 import com.stb.sirabas.ui.screens.ProdukPenjualanUi
+import com.stb.sirabas.ui.screens.buatTrenProduksi7Hari
 import com.stb.sirabas.ui.screens.RincianHasilProduksiUi
+import com.stb.sirabas.ui.screens.buatTrenPenjualan7Hari
+import com.stb.sirabas.ui.screens.jumlahPesananValid
 import com.stb.sirabas.ui.screens.kodeKarungApi
 import com.stb.sirabas.ui.screens.kodeKarungApiDariQr
 import com.stb.sirabas.ui.screens.indeksProdukUntukNomorKarung
@@ -14,8 +19,134 @@ import org.junit.Test
 import org.junit.Assert.*
 import java.math.BigDecimal
 import java.math.BigInteger
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 class SirabasBugFixUnitTest {
+
+    @Test
+    fun directOrderQuantityMustBeWithinAvailableStock() {
+        assertEquals(100, jumlahPesananValid("100", 100))
+        assertEquals(1, jumlahPesananValid("1", 100))
+        assertNull(jumlahPesananValid("", 100))
+        assertNull(jumlahPesananValid("0", 100))
+        assertNull(jumlahPesananValid("101", 100))
+        assertNull(jumlahPesananValid("1.5", 100))
+        assertNull(jumlahPesananValid("1", 0))
+    }
+
+    @Test
+    fun sideProductStockUsesWholeKilogramsForOrderLimit() {
+        val produk = ProdukPenjualanUi(
+            kode = "SIDE-DEDAK",
+            nama = "Dedak",
+            satuanJual = "kg",
+            jenisProduk = "hasil_samping",
+            stokTersedia = 0,
+            stokKg = 99.5
+        )
+
+        assertEquals(99, produk.stokMaksimumJual)
+        assertTrue(produk.adaStok)
+    }
+
+    @Test
+    fun salesTrendAggregatesInvoicesByActualDateAndOmitsOldOrInvalidDates() {
+        fun invoice(tanggal: String, total: Long) = InvoicePenjualanUi(
+            nomor = "INV-$tanggal",
+            tanggal = tanggal,
+            pelanggan = "Pelanggan",
+            daftarItem = emptyList(),
+            jumlahDibayar = 0L,
+            metodePembayaran = null,
+            totalTersimpan = total
+        )
+
+        val tanggalAcuan = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+            .parse("2026-12-05")!!
+        val tren = buatTrenPenjualan7Hari(
+            daftarInvoice = listOf(
+                invoice("2026-12-05", 1_000_000L),
+                invoice("5 Desember 2026", 250_000L),
+                invoice("2026-12-04T22:30:00Z", 350_000L),
+                invoice("2026-11-28", 70_000L),
+                invoice("tanggal tidak valid", 8_000_000L)
+            ),
+            tanggalAcuan = tanggalAcuan
+        )
+
+        assertEquals(7, tren.size)
+        assertEquals("29 November", tren.first().tanggal)
+        assertEquals(BigInteger.valueOf(350_000L), tren[5].totalRupiah)
+        assertEquals("5 Desember", tren.last().tanggal)
+        assertEquals(BigInteger.valueOf(1_250_000L), tren.last().totalRupiah)
+    }
+
+    @Test
+    fun productionTrendAggregatesBatchOutputAndOmitsOldOrInvalidDates() {
+        fun batch(tanggal: String, hasilKg: String) = BatchProduksiUi(
+            kode = "PRD-$tanggal-$hasilKg",
+            tanggal = tanggal,
+            kodeBahan = "BM-001",
+            beratInput = BigDecimal("100"),
+            rincian = RincianHasilProduksiUi(
+                hasilUtama = listOf(
+                    HasilUtamaProduksiUi(
+                        namaProduk = "Beras Premium",
+                        kemasan = "25 kg",
+                        beratKg = BigDecimal(hasilKg)
+                    )
+                ),
+                hasilSamping = emptyList()
+            )
+        )
+
+        val tanggalAcuan = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+            .parse("2026-12-05")!!
+        val tren = buatTrenProduksi7Hari(
+            daftarBatch = listOf(
+                batch("2026-12-05", "50"),
+                batch("2026-12-05T12:30:00", "25"),
+                batch("2026-12-04", "80"),
+                batch("2026-11-28", "900"),
+                batch("tanggal tidak valid", "500")
+            ),
+            tanggalAcuan = tanggalAcuan
+        )
+
+        assertEquals(7, tren.size)
+        assertEquals("29 November", tren.first().tanggal)
+        assertEquals(BigDecimal("80"), tren[5].totalKg)
+        assertEquals("5 Desember", tren.last().tanggal)
+        assertEquals(BigDecimal("75"), tren.last().totalKg)
+    }
+
+    @Test
+    fun invoiceTotalUsesKilogramSubtotalForSideProducts() {
+        val produk = ProdukPenjualanUi(
+            kode = "SIDE-DEDAK",
+            nama = "Dedak",
+            satuanJual = "kg",
+            jenisProduk = "hasil_samping"
+        )
+        val invoice = InvoicePenjualanUi(
+            nomor = "INV-SIDE",
+            tanggal = "2026-12-05",
+            pelanggan = "Pelanggan",
+            daftarItem = listOf(
+                ItemPesananUi(
+                    produk = produk,
+                    jumlah = 0,
+                    jumlahKg = 10.5,
+                    hargaSatuan = 2_000L
+                )
+            ),
+            jumlahDibayar = 0L,
+            metodePembayaran = null
+        )
+
+        assertEquals(BigInteger.valueOf(21_000L), invoice.total)
+    }
 
     @Test
     fun testGreenVsBlueProductCodeSelection() {

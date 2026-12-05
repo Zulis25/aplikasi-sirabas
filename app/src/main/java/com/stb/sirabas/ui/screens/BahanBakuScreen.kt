@@ -89,7 +89,7 @@ fun BahanBakuScreen(
                 ) {
                     Text(
                         text = "Bahan Baku Masuk",
-                        fontSize = 27.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = AccessColors.Ink
                     )

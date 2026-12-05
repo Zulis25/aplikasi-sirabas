@@ -147,7 +147,7 @@ fun LaporanPenjualanScreen(
             Text(
                 text = "Laporan penjualan",
                 color = AccessColors.Ink,
-                fontSize = 26.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -246,7 +246,7 @@ fun LaporanPenjualanScreen(
                         Text("Total penjualan", fontSize = 14.sp)
                         Text(
                             text = rupiah(totalPenjualan),
-                            fontSize = 29.sp,
+                            fontSize = 24.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(

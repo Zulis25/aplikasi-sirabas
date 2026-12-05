@@ -42,7 +42,7 @@ fun ProduksiTersimpanScreen(
         Text(
             text = "Produksi tersimpan",
             color = AccessColors.Ink,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -63,7 +63,7 @@ fun ProduksiTersimpanScreen(
                 Text(
                     text = batch.kode,
                     color = Color.White,
-                    fontSize = 30.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text("Lot bahan asal: ${batch.kodeBahan}", color = Color.White)

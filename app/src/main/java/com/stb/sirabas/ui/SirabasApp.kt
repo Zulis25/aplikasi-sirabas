@@ -24,6 +24,8 @@ import com.stb.sirabas.ui.screens.auth.RegisterScreen
 import com.stb.sirabas.ui.screens.auth.SplashScreen
 import com.stb.sirabas.ui.theme.SIRABASTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -617,10 +619,12 @@ private fun DashboardPenjualanSirabas(
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    val loadData = remember(penjualanRepository) {
-        {
-            scope.launch {
-                isRefreshing = true
+    val refreshMutex = remember(penjualanRepository) { Mutex() }
+
+    suspend fun loadData(showIndicator: Boolean = false) {
+        refreshMutex.withLock {
+            if (showIndicator) isRefreshing = true
+            try {
                 when (val resCust = penjualanRepository.getCustomers()) {
                     is ApiResult.Success -> {
                         val custNames = resCust.data.orEmpty().map { it.nama_pelanggan }.filter { it.isNotBlank() }
@@ -752,7 +756,8 @@ private fun DashboardPenjualanSirabas(
                                         nominal = pay.jumlah,
                                         metode = pay.metode_bayar ?: "TUNAI"
                                     )
-                                }
+                                },
+                                totalTersimpan = inv.total_tagihan ?: inv.total
                             )
                         }
                         daftarInvoice.clear()
@@ -760,31 +765,28 @@ private fun DashboardPenjualanSirabas(
                     }
                     is ApiResult.Error -> {}
                 }
-                isRefreshing = false
+            } finally {
+                if (showIndicator) isRefreshing = false
             }
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(penjualanRepository) {
+        loadData(showIndicator = true)
         while (true) {
+            delay(30_000L)
             loadData()
-            delay(5000)
         }
     }
 
-    val tren = remember {
-        listOf(
-            PenjualanHarianUi("5 Nov", 700_000L),
-            PenjualanHarianUi("6 Nov", 1_050_000L),
-            PenjualanHarianUi("7 Nov", 850_000L),
-            PenjualanHarianUi("8 Nov", 1_400_000L),
-            PenjualanHarianUi("9 Nov", 1_100_000L),
-            PenjualanHarianUi("10 Nov", 1_750_000L),
-            PenjualanHarianUi("11 Nov", 1_400_000L)
-        )
-    }
+    val tren = buatTrenPenjualan7Hari(daftarInvoice.toList(), Date())
 
-    PenjualanMainScreen(
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = { scope.launch { loadData(showIndicator = true) } },
+        modifier = Modifier.fillMaxSize()
+    ) {
+        PenjualanMainScreen(
         usernamePanduan = profil.username,
         beranda = {
             AlurPenjualanScreen(
@@ -804,7 +806,8 @@ private fun DashboardPenjualanSirabas(
                             items = newInv.daftarItem.map { itm ->
                                 com.stb.sirabas.data.remote.InvoiceItemRequest(
                                     kode_produk = itm.produk.kode,
-                                    jumlah = itm.jumlah,
+                                    jumlah = itm.jumlah.takeUnless { itm.produk.isHasilSamping },
+                                    jumlah_kg = itm.jumlahKg.takeIf { itm.produk.isHasilSamping },
                                     harga = itm.hargaSatuan
                                 )
                             },
@@ -867,8 +870,9 @@ private fun DashboardPenjualanSirabas(
                 onPesan = onPesan
             )
         },
-        akun = halamanAkun
-    )
+            akun = halamanAkun
+        )
+    }
 }
 
 @Composable
@@ -891,9 +895,12 @@ private fun DashboardProduksiSirabas(
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    val loadData: () -> Unit = {
-        scope.launch {
-            isRefreshing = true
+    val refreshMutex = remember(produksiRepository, penjualanRepository) { Mutex() }
+
+    suspend fun loadData(showIndicator: Boolean = false) {
+        refreshMutex.withLock {
+            if (showIndicator) isRefreshing = true
+            try {
             when (val resSupp = produksiRepository.getSuppliers()) {
                 is ApiResult.Success -> {
                     daftarPemasokApi = resSupp.data.orEmpty()
@@ -1027,14 +1034,17 @@ private fun DashboardProduksiSirabas(
                 }
                 is ApiResult.Error -> {}
             }
-            isRefreshing = false
+            } finally {
+                if (showIndicator) isRefreshing = false
+            }
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(produksiRepository, penjualanRepository) {
+        loadData(showIndicator = true)
         while (true) {
+            delay(30_000L)
             loadData()
-            delay(5000)
         }
     }
 
@@ -1047,7 +1057,7 @@ private fun DashboardProduksiSirabas(
 
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = loadData,
+        onRefresh = { scope.launch { loadData(showIndicator = true) } },
         modifier = Modifier.fillMaxSize()
     ) {
         ProductionMainScreen(

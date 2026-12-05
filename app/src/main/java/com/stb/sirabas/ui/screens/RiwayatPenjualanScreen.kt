@@ -40,12 +40,14 @@ data class InvoicePenjualanUi(
     val daftarItem: List<ItemPesananUi>,
     val jumlahDibayar: Long,
     val metodePembayaran: String?,
-    val riwayatPembayaran: List<PembayaranInvoiceUi> = emptyList()
+    val riwayatPembayaran: List<PembayaranInvoiceUi> = emptyList(),
+    val totalTersimpan: Long? = null
 ) {
     val total: BigInteger
-        get() = daftarItem.fold(BigInteger.ZERO) { subtotal, item ->
-            subtotal + item.hargaSatuan.toBigInteger() * item.jumlah.toBigInteger()
-        }
+        get() = totalTersimpan?.toBigInteger()
+            ?: daftarItem.fold(BigInteger.ZERO) { subtotal, item ->
+                subtotal + item.subtotal.toBigInteger()
+            }
 
     val sisaPiutang: BigInteger
         get() = (total - jumlahDibayar.toBigInteger()).max(BigInteger.ZERO)
@@ -168,9 +170,10 @@ fun RiwayatPenjualanScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
-                            TextButton(onClick = { kembali() }) {
-                                Text("‹  Kembali ke invoice")
-                            }
+                            SirabasBackButton(
+                                onClick = { kembali() },
+                                label = "Kembali ke invoice"
+                            )
                         }
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -267,9 +270,10 @@ fun RiwayatPenjualanScreen(
                     color = warna.background
                 ) {
                     Column {
-                        TextButton(onClick = { kembali() }) {
-                            Text("‹  Kembali ke penjualan")
-                        }
+                        SirabasBackButton(
+                            onClick = { kembali() },
+                            label = "Kembali ke penjualan"
+                        )
 
                         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                             DetailInvoiceScreen(
@@ -349,7 +353,7 @@ fun RiwayatPenjualanScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Text("Penjualan", fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text("Penjualan", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider()
             }

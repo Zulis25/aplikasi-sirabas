@@ -1,5 +1,6 @@
 package com.stb.sirabas.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -42,6 +43,10 @@ fun PenjualanMainScreen(
 
     val stateHalaman = rememberSaveableStateHolder()
     val warna = MaterialTheme.colorScheme
+
+    BackHandler(enabled = menuAktif != MenuPetugasPenjualan.BERANDA.name) {
+        menuAktif = MenuPetugasPenjualan.BERANDA.name
+    }
 
     Scaffold(
         containerColor = warna.background,
@@ -133,7 +138,7 @@ private fun IsiPreviewNavigasi(judul: String) {
         Text(
             text = judul,
             color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 27.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
     }

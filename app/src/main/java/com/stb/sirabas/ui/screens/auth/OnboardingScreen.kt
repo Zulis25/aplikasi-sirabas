@@ -1,5 +1,6 @@
 package com.stb.sirabas.ui.screens.auth
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -37,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stb.sirabas.R
+import com.stb.sirabas.ui.screens.SirabasBackButton
 import com.stb.sirabas.ui.theme.SIRABASTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -93,6 +95,10 @@ private fun IsiOnboarding(
     )
     val scope = rememberCoroutineScope()
     val halaman = pager.currentPage
+
+    BackHandler(enabled = halaman > 0) {
+        scope.launch { pager.animateScrollToPage((halaman - 1).coerceAtLeast(0)) }
+    }
 
     Column(
         modifier = Modifier
@@ -151,8 +157,8 @@ private fun IsiOnboarding(
                 Text(
                     text = fitur[indeks].judul,
                     color = hijauTua,
-                    fontSize = 29.sp,
-                    lineHeight = 35.sp,
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.Bold
                 )
 
@@ -220,14 +226,13 @@ private fun IsiOnboarding(
                 )
             }
 
-            TextButton(
-                enabled = halaman > 0 && !pager.isScrollInProgress,
+            SirabasBackButton(
                 onClick = {
                     scope.launch { pager.animateScrollToPage(halaman - 1) }
-                }
-            ) {
-                Text("Sebelumnya")
-            }
+                },
+                label = "Sebelumnya",
+                enabled = halaman > 0 && !pager.isScrollInProgress
+            )
         }
     }
 }

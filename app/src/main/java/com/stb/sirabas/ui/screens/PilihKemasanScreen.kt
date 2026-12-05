@@ -40,9 +40,7 @@ fun PilihKemasanScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            TextButton(onClick = onKembali) {
-                Text("‹ Kembali ke Label & Cetak", color = AccessColors.Green)
-            }
+            SirabasBackButton(onClick = onKembali, label = "Kembali ke Label & Cetak")
         }
 
         item {
@@ -50,7 +48,7 @@ fun PilihKemasanScreen(
                 Text(
                     text = "Label hasil kemasan",
                     color = AccessColors.Ink,
-                    fontSize = 27.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(

@@ -31,14 +31,12 @@ fun LabelCetakScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onKembali) {
-            Text("‹ Kembali ke Produksi", color = AccessColors.Green)
-        }
+        SirabasBackButton(onClick = onKembali, label = "Kembali ke Produksi")
 
         Text(
             text = "Label & Cetak",
             color = AccessColors.Ink,
-            fontSize = 28.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -96,7 +94,7 @@ private fun KartuPilihanLabel(
             Text(
                 text = "›",
                 color = AccessColors.Green,
-                fontSize = 26.sp
+                fontSize = 22.sp
             )
         }
     }
