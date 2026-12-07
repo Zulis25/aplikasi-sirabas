@@ -1,6 +1,8 @@
 package com.stb.sirabas.data.repository
 
+import com.stb.sirabas.data.remote.ConfirmOrderLabelsRequest
 import com.stb.sirabas.data.remote.LabelsRequest
+import com.stb.sirabas.data.remote.PendingProductionScanDto
 import com.stb.sirabas.data.remote.ProductionBatchDto
 import com.stb.sirabas.data.remote.ProductionOutputRequest
 import com.stb.sirabas.data.remote.ProductionRequest
@@ -84,6 +86,22 @@ class ProduksiRepository(private val api: SirabasApi) {
         }
     }
 
+    suspend fun getPendingProductionScans(): ApiResult<List<PendingProductionScanDto>> {
+        return try {
+            val response = api.getPendingProductionScans()
+            if (response.isSuccessful && response.body() != null) {
+                ApiResult.Success(response.body()!!)
+            } else {
+                ApiResult.Error(
+                    "Gagal mengambil status pemindaian server (${response.code()})",
+                    response.code()
+                )
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Gagal terhubung ke server: ${e.localizedMessage}")
+        }
+    }
+
     suspend fun scanOrderLabel(nomorInvoice: String, kodeKarung: String): ApiResult<Map<String, Any>> {
         return try {
             val response = api.scanOrderLabel(nomorInvoice, com.stb.sirabas.data.remote.ScanLabelRequest(kodeKarung))
@@ -92,6 +110,26 @@ class ProduksiRepository(private val api: SirabasApi) {
             } else {
                 val err = response.errorBody()?.string().orEmpty()
                 ApiResult.Error("Gagal memindai QR karung: $err", response.code())
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Gagal terhubung ke server: ${e.localizedMessage}")
+        }
+    }
+
+    suspend fun confirmOrderLabels(
+        nomorInvoice: String,
+        kodeKarung: List<String>
+    ): ApiResult<Map<String, Any>> {
+        return try {
+            val response = api.confirmOrderLabels(
+                nomorInvoice,
+                ConfirmOrderLabelsRequest(kodeKarung)
+            )
+            if (response.isSuccessful && response.body() != null) {
+                ApiResult.Success(response.body()!!)
+            } else {
+                val err = response.errorBody()?.string().orEmpty()
+                ApiResult.Error("Gagal mengonfirmasi barang keluar: $err", response.code())
             }
         } catch (e: Exception) {
             ApiResult.Error("Gagal terhubung ke server: ${e.localizedMessage}")

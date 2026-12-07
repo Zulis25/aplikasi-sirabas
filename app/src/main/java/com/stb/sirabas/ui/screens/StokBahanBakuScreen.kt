@@ -23,7 +23,7 @@ fun StokBahanBakuScreen(
     stokTersediaKg: Double?,
     penerimaanBaru: List<BahanBakuUi>,
     batchProduksi: List<BatchProduksiUi> = emptyList(),
-    kodeSudahKeluar: Set<String> = emptySet()
+    produkKatalog: List<com.stb.sirabas.data.remote.ProductDto> = emptyList()
 ) {
     val warna = MaterialTheme.colorScheme
 
@@ -51,12 +51,9 @@ fun StokBahanBakuScreen(
         return "${formatAngka.format(nilai)} kg"
     }
 
-    val kelompokUtama = batchProduksi
-        .flatMap { batch -> hasilUtamaSetelahPengiriman(batch, kodeSudahKeluar) }
-        .groupBy {
-            it.namaProduk.trim().lowercase(Locale.ROOT) to
-                    it.kemasan.trim().lowercase(Locale.ROOT)
-        }
+    val produkUtama = produkKatalog.filter {
+        it.jenis_produk?.lowercase(Locale.ROOT) in setOf("premium", "medium", "beras")
+    }
 
     val kelompokSamping = batchProduksi
         .flatMap { it.rincian.hasilSamping }
@@ -209,35 +206,50 @@ fun StokBahanBakuScreen(
                         JudulBagianGudang("Stok hasil utama")
                     }
 
-                    if (kelompokUtama.isEmpty()) {
+                    if (produkUtama.isEmpty()) {
                         item {
                             PesanKosongGudang(
-                                "Belum ada hasil utama tercatat."
+                                "Data stok hasil utama dari server belum tersedia."
                             )
                         }
                     } else {
                         items(
-                            items = kelompokUtama.values.toList()
+                            items = produkUtama,
+                            key = { it.kode }
                         ) { barisProduk ->
-                            val produk = barisProduk.first()
-
-                            val totalKg = barisProduk.fold(
-                                BigDecimal.ZERO
-                            ) { total, baris ->
-                                total + baris.beratKg
-                            }
+                            val stokKarung = (
+                                barisProduk.stok_berlabel
+                                    ?: barisProduk.stok_fisik
+                                    ?: 0
+                                ).coerceAtLeast(0)
+                            val beratPerKarung = Regex(
+                                pattern = """(\d+(?:[.,]\d+)?)\s*kg""",
+                                option = RegexOption.IGNORE_CASE
+                            )
+                                .find(barisProduk.kemasan.orEmpty())
+                                ?.groupValues
+                                ?.get(1)
+                                ?.replace(',', '.')
+                                ?.toBigDecimalOrNull()
+                            val totalKg = beratPerKarung?.multiply(
+                                BigDecimal.valueOf(stokKarung.toLong())
+                            ) ?: BigDecimal.ZERO
 
                             AccessCard {
                                 Text(
-                                    text = "${produk.namaProduk} · " +
-                                            produk.kemasan,
+                                    text = "${barisProduk.nama} · " +
+                                            barisProduk.kemasan.orEmpty(),
                                     color = warna.onSurface,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
 
                                 Text(
-                                    text = kg(totalKg),
+                                    text = if (beratPerKarung == null) {
+                                        "$stokKarung karung tersedia"
+                                    } else {
+                                        kg(totalKg)
+                                    },
                                     color = warna.primary,
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -250,7 +262,7 @@ fun StokBahanBakuScreen(
                                 Text(
                                     text = rincianKemasanGudang(
                                         totalKg = totalKg,
-                                        kemasan = produk.kemasan
+                                        kemasan = barisProduk.kemasan.orEmpty()
                                     ),
                                     color = warna.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall,

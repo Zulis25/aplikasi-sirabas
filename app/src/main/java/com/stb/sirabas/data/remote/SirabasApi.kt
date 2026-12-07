@@ -49,10 +49,19 @@ interface SirabasApi {
     @GET("production/orders")
     suspend fun getProductionOrders(): Response<List<ProductionOrderDto>>
 
+    @GET("production/orders/pending-scans")
+    suspend fun getPendingProductionScans(): Response<List<PendingProductionScanDto>>
+
     @POST("production/orders/{nomorInvoice}/scan")
     suspend fun scanOrderLabel(
         @Path("nomorInvoice") nomorInvoice: String,
         @Body body: ScanLabelRequest
+    ): Response<Map<String, Any>>
+
+    @POST("production/orders/{nomorInvoice}/confirm")
+    suspend fun confirmOrderLabels(
+        @Path("nomorInvoice") nomorInvoice: String,
+        @Body body: ConfirmOrderLabelsRequest
     ): Response<Map<String, Any>>
 
     @POST("production/batches")

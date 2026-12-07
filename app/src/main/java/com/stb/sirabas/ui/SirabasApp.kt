@@ -1082,6 +1082,9 @@ private fun DashboardProduksiSirabas(
     var daftarBahan by remember { mutableStateOf<List<BahanBakuUi>>(emptyList()) }
     var daftarBatch by remember { mutableStateOf<List<BatchProduksiUi>>(emptyList()) }
     var pesananProduksi by remember { mutableStateOf<List<ProductionOrderUi>>(emptyList()) }
+    var pemindaianPending by remember {
+        mutableStateOf<List<com.stb.sirabas.data.remote.PendingProductionScanDto>>(emptyList())
+    }
     var katalogProduk by remember { mutableStateOf<List<com.stb.sirabas.data.remote.ProductDto>>(emptyList()) }
     var daftarPemasokApi by remember { mutableStateOf<List<com.stb.sirabas.data.remote.SupplierDto>>(emptyList()) }
     var daftarPelangganState by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -1112,7 +1115,9 @@ private fun DashboardProduksiSirabas(
                 is ApiResult.Success -> {
                     katalogProduk = resProd.data.orEmpty()
                 }
-                is ApiResult.Error -> {}
+                is ApiResult.Error -> {
+                    onPesan(parseApiErrorMessage(resProd.message))
+                }
             }
 
             when (val resOrders = produksiRepository.getProductionOrders()) {
@@ -1128,6 +1133,15 @@ private fun DashboardProduksiSirabas(
                     }
                 }
                 is ApiResult.Error -> {}
+            }
+
+            when (val resScans = produksiRepository.getPendingProductionScans()) {
+                is ApiResult.Success -> {
+                    pemindaianPending = resScans.data.orEmpty()
+                }
+                is ApiResult.Error -> {
+                    onPesan(parseApiErrorMessage(resScans.message))
+                }
             }
 
             when (val res = produksiRepository.getRawMaterials()) {
@@ -1244,13 +1258,36 @@ private fun DashboardProduksiSirabas(
             usernamePanduan = profil.username,
             dataBahanBaku = daftarBahan,
             dataBatch = daftarBatch,
+            dataProduk = katalogProduk,
+            dataScanPending = pemindaianPending,
             daftarPemasokObj = daftarPemasokApi,
             daftarPelanggan = daftarPelangganState,
             onScanBerhasil = { nomorPesanan, kodeKarung ->
                 when (val res = produksiRepository.scanOrderLabel(nomorPesanan, kodeKarung)) {
                     is ApiResult.Success -> {
                         com.stb.sirabas.util.SoundUtils.playSound(konteksSesi, "sirabas_scan_berhasil")
-                        onPesan("Karung $kodeKarung berhasil dipindai untuk pesanan $nomorPesanan di server.")
+                        onPesan("Karung $kodeKarung diverifikasi dan dicatat di server. Stok belum berubah.")
+                        loadData()
+                        true
+                    }
+                    is ApiResult.Error -> {
+                        onPesan(parseApiErrorMessage(res.message))
+                        false
+                    }
+                }
+            },
+            onKonfirmasiBarangKeluar = { nomorPesanan, kodeKarung ->
+                when (
+                    val res = produksiRepository.confirmOrderLabels(
+                        nomorPesanan,
+                        kodeKarung
+                    )
+                ) {
+                    is ApiResult.Success -> {
+                        onPesan(
+                            "$nomorPesanan · ${kodeKarung.size} karung dikonfirmasi. " +
+                                    "Memperbarui stok dari server."
+                        )
                         loadData()
                         true
                     }

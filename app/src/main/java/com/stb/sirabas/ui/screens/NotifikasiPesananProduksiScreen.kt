@@ -20,7 +20,8 @@ data class ItemPersiapanProduksiUi(
     val namaProduk: String,
     val kemasan: String,
     val jumlahPesanan: Int,
-    val jumlahDipindai: Int
+    val jumlahDipindai: Int,
+    val jumlahDikonfirmasi: Int = 0
 )
 
 data class NotifikasiPesananProduksiUi(

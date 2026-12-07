@@ -41,11 +41,14 @@ fun ProductionMainScreen(
     dataBeranda: ProductionHomeUi? = null,
     dataBahanBaku: List<BahanBakuUi>? = null,
     dataBatch: List<BatchProduksiUi>? = null,
+    dataProduk: List<com.stb.sirabas.data.remote.ProductDto> = emptyList(),
+    dataScanPending: List<com.stb.sirabas.data.remote.PendingProductionScanDto> = emptyList(),
     daftarPemasokObj: List<com.stb.sirabas.data.remote.SupplierDto> = emptyList(),
     daftarPelanggan: List<String> = emptyList(),
     onSimpanBahanBaku: ((BahanBakuUi) -> Unit)? = null,
     onSimpanBatch: ((BatchProduksiUi) -> Unit)? = null,
     onScanBerhasil: (suspend (String, String) -> Boolean)? = null,
+    onKonfirmasiBarangKeluar: (suspend (String, List<String>) -> Boolean)? = null,
     usernamePanduan: String = "",
     halamanAkun: @Composable () -> Unit = {
         ProductionSectionScreen(
@@ -94,18 +97,22 @@ fun ProductionMainScreen(
         androidx.compose.runtime.mutableStateMapOf<String, KarungDipindaiUi>()
     }
 
-
-    val pengirimanTercatat = remember {
-        androidx.compose.runtime.mutableStateMapOf<String, PengirimanKarungUi>()
+    LaunchedEffect(dataScanPending) {
+        hasilPindai.clear()
+        dataScanPending.forEach { scan ->
+            hasilPindai[scan.kode_karung] = KarungDipindaiUi(
+                nomorPesanan = scan.nomor_invoice,
+                namaProduk = scan.nama_produk.orEmpty(),
+                kemasan = scan.kemasan.orEmpty()
+            )
+        }
     }
+
 
     var pesananDiperiksa by remember {
         mutableStateOf<NotifikasiPesananProduksiUi?>(null)
     }
-
-    val kodeSudahKeluar = pengirimanTercatat.values
-        .flatMap { it.kodeKarung }
-        .toSet()
+    var sedangKonfirmasi by remember { mutableStateOf(false) }
 
     pesananDiperiksa?.let { pesanan ->
         val karungPesanan = hasilPindai.filterValues {
@@ -115,28 +122,27 @@ fun ProductionMainScreen(
         DialogPeriksaKarung(
             pesanan = pesanan,
             karungPesanan = karungPesanan,
+            sedangKonfirmasi = sedangKonfirmasi,
+            konfirmasiTersedia = onKonfirmasiBarangKeluar != null,
             onKembali = { pesananDiperiksa = null },
             onKonfirmasi = {
                 val nomor = pesanan.nomorPesanan
                 val kode = karungPesanan.keys.sorted()
-
-                if (nomor !in pengirimanTercatat &&
-                    kode.none { it in kodeSudahKeluar }
-                ) {
-                    pengirimanTercatat[nomor] = PengirimanKarungUi(
-                        nomorPesanan = nomor,
-                        pelanggan = pesanan.pelanggan,
-                        tanggalKeluar = tanggalKeluarHariIni(),
-                        kodeKarung = kode
-                    )
-                    tampilkanPesan(
-                        "$nomor · ${kode.size} karung dikonfirmasi. " +
-                            "Stok server diperbarui saat QR berhasil dipindai.",
-                        SnackbarDuration.Long
-                    )
-                    pesananDiperiksa = null
-                } else {
-                    pesananDiperiksa = null
+                val konfirmasi = onKonfirmasiBarangKeluar
+                if (konfirmasi != null && !sedangKonfirmasi) {
+                    scope.launch {
+                        sedangKonfirmasi = true
+                        try {
+                            if (konfirmasi(nomor, kode)) {
+                                hasilPindai.filterValues {
+                                    it.nomorPesanan == nomor
+                                }.keys.forEach(hasilPindai::remove)
+                                pesananDiperiksa = null
+                            }
+                        } finally {
+                            sedangKonfirmasi = false
+                        }
+                    }
                 }
             }
         )
@@ -283,13 +289,7 @@ fun ProductionMainScreen(
                 when (tabTerpilih) {
                     ProductionTab.BERANDA.name -> {
                         ProductionHomeScreen(
-                            data = berandaTerbaru?.let { beranda ->
-                                beranda.copy(
-                                    pesanan = beranda.pesanan.filterNot { pesanan ->
-                                        pesanan.nomorPesanan in pengirimanTercatat
-                                    }
-                                )
-                            },
+                            data = berandaTerbaru,
                             batchProduksi = semuaBatch,
                             hasilPindai = hasilPindai,
                             onBukaTugasLabel = {
@@ -524,7 +524,7 @@ fun ProductionMainScreen(
                             stokTersediaKg = stokTerkiniKg,
                             penerimaanBaru = semuaPenerimaan,
                             batchProduksi = semuaBatch,
-                            kodeSudahKeluar = kodeSudahKeluar
+                            produkKatalog = dataProduk
                         )
                     }
 

@@ -123,6 +123,8 @@ data class ProductDto(
     val jenis_produk: String? = null,
     val kemasan: String? = null,
     val stok_tersedia: Int? = 0,
+    val stok_fisik: Int? = null,
+    val stok_berlabel: Int? = null,
     val stok_kg: Double? = null,
     val stok_kg_tersedia: Double? = null,
     val stok_kg_belum_dikemas: Double? = null,
@@ -177,10 +179,19 @@ data class ProductionOrderDto(
     val jumlah_diminta: Int? = 0,
     val jumlah_dipenuhi: Int? = 0,
     val jumlah_sisa: Int? = 0,
+    val jumlah_dipindai_pending: Int? = 0,
     val jumlah_kg_diminta: Double? = null,
     val jumlah_kg_dipenuhi: Double? = null,
     val jumlah_kg_sisa: Double? = null,
     val satuan: String? = null
+)
+
+data class PendingProductionScanDto(
+    val nomor_invoice: String,
+    val kode_karung: String,
+    val kode_produk: String,
+    val nama_produk: String? = null,
+    val kemasan: String? = null
 )
 
 data class InvoiceItemDto(
@@ -231,6 +242,10 @@ data class ShipRequest(
 
 data class ScanLabelRequest(
     val kode_karung: String
+)
+
+data class ConfirmOrderLabelsRequest(
+    val kode_karung: List<String>
 )
 
 // --- Trace & Retur DTOs ---

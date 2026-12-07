@@ -126,6 +126,7 @@ data class ProductionOrderUi(
     val beratPerKarungKg: Int,
     val jumlahKarung: Int,
     val jumlahDipenuhi: Int = 0,
+    val jumlahDipindaiPending: Int = 0,
     val kemasan: String = "$beratPerKarungKg kg",
     val tanggalPesanan: String = ""
 )
@@ -144,6 +145,7 @@ internal fun mapProductionOrder(
         beratPerKarungKg = beratKg,
         jumlahKarung = item.jumlah_diminta ?: 0,
         jumlahDipenuhi = item.jumlah_dipenuhi ?: 0,
+        jumlahDipindaiPending = item.jumlah_dipindai_pending ?: 0,
         kemasan = kemasanFinal,
         tanggalPesanan = item.tanggal ?: item.dibuat_pada?.take(10) ?: "Hari ini"
     )
@@ -209,11 +211,25 @@ fun ProductionHomeScreen(
                                     daftarItem = daftarProduk
                                         .groupBy { it.namaProduk to it.kemasan }
                                         .map { (produk, baris) ->
+                                            val jumlahDikonfirmasi =
+                                                baris.sumOf { it.jumlahDipenuhi }
+                                            val jumlahDipindaiLokal =
+                                                hasilPindai.values.count { hasil ->
+                                                    hasil.nomorPesanan == nomor &&
+                                                            hasil.namaProduk == produk.first &&
+                                                            hasil.kemasan == produk.second
+                                                }
+                                            val jumlahDipindaiPending = maxOf(
+                                                baris.sumOf { it.jumlahDipindaiPending },
+                                                jumlahDipindaiLokal
+                                            )
                                             ItemPersiapanProduksiUi(
                                                 namaProduk = produk.first,
                                                 kemasan = produk.second,
                                                 jumlahPesanan = baris.sumOf { it.jumlahKarung },
-                                                jumlahDipindai = baris.sumOf { it.jumlahDipenuhi }
+                                                jumlahDipindai =
+                                                    jumlahDikonfirmasi + jumlahDipindaiPending,
+                                                jumlahDikonfirmasi = jumlahDikonfirmasi
                                             )
                                         }
                                 )

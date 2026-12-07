@@ -10,73 +10,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
-data class PengirimanKarungUi(
-    val nomorPesanan: String,
-    val pelanggan: String,
-    val tanggalKeluar: String,
-    val kodeKarung: List<String>
-)
-
-internal fun tanggalKeluarHariIni(): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
-
-// Kurangi berat pada baris produk dan batch asal QR tersebut.
-// Fungsi ini menghasilkan salinan untuk tampilan stok.
-internal fun hasilUtamaSetelahPengiriman(
-    batch: BatchProduksiUi,
-    kodeKeluar: Set<String>
-): List<HasilUtamaProduksiUi> {
-    return batch.rincian.hasilUtama.mapIndexed { indeks, hasil ->
-        val jumlahKeluar = kodeKeluar.count { kode ->
-            val kodeApi = kodeKarungApiDariQr(kode, listOf(batch))
-                ?: return@count false
-            val match = Regex("""^${Regex.escape(batch.kode)}-K(\d+)$""")
-                .matchEntire(kodeApi)
-                ?: return@count false
-            val nomor = match.groupValues[1].toBigIntegerOrNull()
-                ?: return@count false
-            indeksProdukUntukNomorKarung(batch, nomor) == indeks
-        }
-
-        val beratKemasan = Regex(
-            """^(\d+(?:[.,]\d+)?)\s*kg\b""",
-            RegexOption.IGNORE_CASE
-        ).find(hasil.kemasan.trim())
-            ?.groupValues?.get(1)
-            ?.replace(',', '.')
-            ?.toBigDecimalOrNull()
-
-        if (jumlahKeluar == 0 || beratKemasan == null) {
-            hasil
-        } else {
-            val beratKeluar = beratKemasan * jumlahKeluar.toBigDecimal()
-            hasil.copy(beratKg = hasil.beratKg - beratKeluar)
-        }
-    }
-}
 
 @Composable
 internal fun DialogPeriksaKarung(
     pesanan: NotifikasiPesananProduksiUi,
     karungPesanan: Map<String, KarungDipindaiUi>,
+    sedangKonfirmasi: Boolean,
+    konfirmasiTersedia: Boolean,
     onKembali: () -> Unit,
     onKonfirmasi: () -> Unit
 ) {
-    val jumlahDipesan = pesanan.daftarItem.sumOf { it.jumlahPesanan }
-    val lengkap = jumlahDipesan > 0 &&
-            karungPesanan.size == jumlahDipesan &&
+    val jumlahSisa = pesanan.daftarItem.sumOf {
+        (it.jumlahPesanan - it.jumlahDikonfirmasi).coerceAtLeast(0)
+    }
+    val lengkap = jumlahSisa > 0 &&
+            karungPesanan.size == jumlahSisa &&
             pesanan.daftarItem.all { item ->
                 karungPesanan.values.count {
                     it.namaProduk == item.namaProduk && it.kemasan == item.kemasan
-                } == item.jumlahPesanan
+                } == (item.jumlahPesanan - item.jumlahDikonfirmasi).coerceAtLeast(0)
             }
 
     AlertDialog(
-        onDismissRequest = onKembali,
+        onDismissRequest = { if (!sedangKonfirmasi) onKembali() },
         title = { Text("Periksa pengiriman") },
         text = {
             LazyColumn(
@@ -116,12 +72,17 @@ internal fun DialogPeriksaKarung(
             }
         },
         confirmButton = {
-            Button(onClick = onKonfirmasi, enabled = lengkap) {
-                Text("Konfirmasi barang keluar")
+            Button(
+                onClick = onKonfirmasi,
+                enabled = lengkap && konfirmasiTersedia && !sedangKonfirmasi
+            ) {
+                Text(if (sedangKonfirmasi) "Menyimpan..." else "Konfirmasi barang keluar")
             }
         },
         dismissButton = {
-            TextButton(onClick = onKembali) { Text("Kembali") }
+            TextButton(onClick = onKembali, enabled = !sedangKonfirmasi) {
+                Text("Kembali")
+            }
         }
     )
 }
