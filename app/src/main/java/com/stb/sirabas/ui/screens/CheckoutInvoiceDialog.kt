@@ -458,7 +458,7 @@ private fun IsiCheckoutInvoice(
                         } else {
                             item.copy(
                                 jumlah = jumlahAkhir,
-                                jumlahKg = if (item.produk.isHasilSamping) {
+                                jumlahKg = if (item.produk.isHasilSampingPerKg) {
                                     jumlahAkhir.toDouble()
                                 } else {
                                     item.jumlahKg

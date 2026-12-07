@@ -717,15 +717,21 @@ private fun DashboardPenjualanSirabas(
 
                         val sampingParsed = samping.map { p ->
                             val stockKg = (p.stok_kg_tersedia ?: p.stok_kg ?: p.stok_tersedia?.toDouble()) ?: 0.0
+                            val stokKgYangBisaDijual = p.stok_kg_belum_dikemas_tersedia ?: 0.0
+                            val produkTerkemas = p.ukuran_kemasan_kg != null
                             val imgUrl = resolveImageUrl("https://aryaganteng.sovereigns.my.id", p.gambar_path)
                             ProdukPenjualanUi(
                                 kode = p.kode,
                                 nama = p.nama,
                                 kemasan = p.kemasan,
-                                satuanJual = "kg",
+                                satuanJual = if (produkTerkemas) "karung" else "kg",
                                 jenisProduk = p.jenis_produk ?: "hasil_samping",
-                                stokTersedia = stockKg.toInt().coerceAtLeast(0),
-                                stokKg = stockKg.coerceAtLeast(0.0),
+                                stokTersedia = if (produkTerkemas) {
+                                    p.stok_tersedia ?: 0
+                                } else {
+                                    stokKgYangBisaDijual.toInt().coerceAtLeast(0)
+                                },
+                                stokKg = if (produkTerkemas) stockKg else stokKgYangBisaDijual,
                                 hargaKatalog = p.harga_katalog,
                                 fotoUrl = imgUrl
                             )
@@ -764,7 +770,8 @@ private fun DashboardPenjualanSirabas(
                                             kode = item.kode_produk.orEmpty(),
                                             nama = item.nama_produk.orEmpty().ifBlank { item.kode_produk.orEmpty() },
                                             kemasan = item.kemasan.orEmpty().ifBlank { "karung" },
-                                            satuanJual = if (item.jumlah_kg != null) "kg" else "karung",
+                                            satuanJual = if (item.satuan == "kg") "kg" else "karung",
+                                            jenisProduk = item.jenis_produk,
                                             stokTersedia = 99,
                                             hargaKatalog = price
                                         ),
@@ -860,8 +867,8 @@ private fun DashboardPenjualanSirabas(
                             items = newInv.daftarItem.map { itm ->
                                 com.stb.sirabas.data.remote.InvoiceItemRequest(
                                     kode_produk = itm.produk.kode,
-                                    jumlah = itm.jumlah.takeUnless { itm.produk.isHasilSamping },
-                                    jumlah_kg = itm.jumlahKg.takeIf { itm.produk.isHasilSamping },
+                                    jumlah = itm.jumlah.takeUnless { itm.produk.isHasilSampingPerKg },
+                                    jumlah_kg = itm.jumlahKg.takeIf { itm.produk.isHasilSampingPerKg },
                                     harga = itm.hargaSatuan
                                 )
                             },
@@ -1117,20 +1124,7 @@ private fun DashboardProduksiSirabas(
                     lastOrderCount = rawOrders.size
                     pesananProduksi = rawOrders.map { item ->
                         val (namaProd, kemasanProd) = uraiKodeProduk(item.kode_produk.orEmpty(), katalogProduk)
-                        val beratKg = (item.kemasan ?: kemasanProd)
-                            .trim()
-                            .substringBefore(" ")
-                            .toIntOrNull() ?: 25
-
-                        ProductionOrderUi(
-                            nomorPesanan = item.nomor_invoice.orEmpty(),
-                            namaPelanggan = item.pelanggan.orEmpty().ifBlank { "Pelanggan" },
-                            namaProduk = item.nama_produk ?: namaProd,
-                            beratPerKarungKg = beratKg,
-                            jumlahKarung = item.jumlah_sisa ?: item.jumlah_diminta ?: 1,
-                            kemasan = item.kemasan ?: kemasanProd,
-                            tanggalPesanan = item.tanggal ?: item.dibuat_pada?.take(10) ?: "Hari ini"
-                        )
+                        mapProductionOrder(item, namaProd, kemasanProd)
                     }
                 }
                 is ApiResult.Error -> {}

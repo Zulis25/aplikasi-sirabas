@@ -125,9 +125,29 @@ data class ProductionOrderUi(
     val namaProduk: String,
     val beratPerKarungKg: Int,
     val jumlahKarung: Int,
+    val jumlahDipenuhi: Int = 0,
     val kemasan: String = "$beratPerKarungKg kg",
     val tanggalPesanan: String = ""
 )
+
+internal fun mapProductionOrder(
+    item: com.stb.sirabas.data.remote.ProductionOrderDto,
+    namaProduk: String,
+    kemasan: String
+): ProductionOrderUi {
+    val kemasanFinal = item.kemasan ?: kemasan
+    val beratKg = kemasanFinal.trim().substringBefore(" ").toIntOrNull() ?: 25
+    return ProductionOrderUi(
+        nomorPesanan = item.nomor_invoice,
+        namaPelanggan = item.pelanggan.orEmpty().ifBlank { "Pelanggan" },
+        namaProduk = item.nama_produk ?: namaProduk,
+        beratPerKarungKg = beratKg,
+        jumlahKarung = item.jumlah_diminta ?: 0,
+        jumlahDipenuhi = item.jumlah_dipenuhi ?: 0,
+        kemasan = kemasanFinal,
+        tanggalPesanan = item.tanggal ?: item.dibuat_pada?.take(10) ?: "Hari ini"
+    )
+}
 
 @Composable
 fun ProductionHomeScreen(
@@ -193,7 +213,7 @@ fun ProductionHomeScreen(
                                                 namaProduk = produk.first,
                                                 kemasan = produk.second,
                                                 jumlahPesanan = baris.sumOf { it.jumlahKarung },
-                                                jumlahDipindai = 0
+                                                jumlahDipindai = baris.sumOf { it.jumlahDipenuhi }
                                             )
                                         }
                                 )

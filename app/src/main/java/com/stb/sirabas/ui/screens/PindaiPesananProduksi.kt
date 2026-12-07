@@ -74,15 +74,6 @@ fun PersiapanDenganPemindai(
         Toast.makeText(context, teks, Toast.LENGTH_LONG).show()
     }
 
-    fun jumlahUntuk(nomor: String, item: ItemPersiapanProduksiUi): Int =
-        hasilPindai.values.count { karung ->
-            karung.nomorPesanan == nomor &&
-                    samaProduk(
-                        karung.namaProduk, karung.kemasan,
-                        item.namaProduk, item.kemasan
-                    )
-        }
-
     fun catatQr(nomorPesanan: String, isiQr: String?) {
         val kode = isiQr.orEmpty().trim()
         if (kode.isBlank()) {
@@ -137,19 +128,8 @@ fun PersiapanDenganPemindai(
         }
     }
 
-    val pesananUntukLayar = daftarPesanan.map { pesanan ->
-        pesanan.copy(
-            daftarItem = pesanan.daftarItem.map { item ->
-                item.copy(
-                    jumlahDipindai = item.jumlahDipindai +
-                            jumlahUntuk(pesanan.nomorPesanan, item)
-                )
-            }
-        )
-    }
-
     AlurPersiapanPesananScreen(
-        daftarPesanan = pesananUntukLayar,
+        daftarPesanan = daftarPesanan,
         onPindaiKarung = { pesanan ->
             if (!sedangMemindai && !sedangMengirim) {
                 sedangMemindai = true

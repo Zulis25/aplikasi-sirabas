@@ -128,7 +128,7 @@ data class ItemPesananUi(
     val hargaSatuan: Long = 0L
 ) {
     val subtotal: java.math.BigDecimal
-        get() = if (produk.isHasilSamping) {
+        get() = if (produk.isHasilSampingPerKg) {
             java.math.BigDecimal.valueOf(hargaSatuan) * java.math.BigDecimal.valueOf(jumlahKg)
         } else {
             java.math.BigDecimal.valueOf(hargaSatuan) * java.math.BigDecimal.valueOf(jumlah.toLong())

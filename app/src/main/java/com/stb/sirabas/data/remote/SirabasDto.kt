@@ -188,6 +188,7 @@ data class InvoiceItemDto(
     val nama_produk: String? = null,
     val jenis_produk: String? = null,
     val kemasan: String? = null,
+    val satuan: String? = null,
     val jumlah: Int? = null,
     val jumlah_kg: Double? = null,
     val harga_satuan: Long? = null,

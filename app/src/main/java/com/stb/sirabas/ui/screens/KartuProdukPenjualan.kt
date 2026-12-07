@@ -52,8 +52,11 @@ data class ProdukPenjualanUi(
                 satuanJual.equals("kg", ignoreCase = true) ||
                 kode.startsWith("SIDE-", ignoreCase = true)
 
+    val isHasilSampingPerKg: Boolean
+        get() = isHasilSamping && satuanJual.equals("kg", ignoreCase = true)
+
     val satuanTransaksi: String
-        get() = if (isHasilSamping) "kg" else satuanJual
+        get() = if (isHasilSampingPerKg) "kg" else satuanJual
 
     val labelKemasan: String
         get() = when {
@@ -69,7 +72,7 @@ data class ProdukPenjualanUi(
         get() = stokTersedia.coerceAtLeast(0)
 
     val stokMaksimumJual: Int
-        get() = if (isHasilSamping) stokKgValid.toInt() else stokKemasanValid
+        get() = if (isHasilSampingPerKg) stokKgValid.toInt() else stokKemasanValid
 
     val adaStok: Boolean
         get() = stokMaksimumJual > 0
@@ -193,10 +196,15 @@ fun KartuProdukPenjualan(
 
                     Text(
                         text = if (produk.isHasilSamping) {
-                            if (produk.stokKgValid > 0.0) {
+                            if (produk.isHasilSampingPerKg && produk.stokKgValid > 0.0) {
                                 "Tersedia ${produk.stokKgValid} kg"
-                            } else {
+                            } else if (produk.isHasilSampingPerKg) {
                                 "Stok habis (0 kg)"
+                            } else if (produk.stokKemasanValid > 0) {
+                                "Tersedia ${formatAngka.format(produk.stokKemasanValid)} " +
+                                        "${produk.satuanJual} · ${formatAngka.format(produk.stokKgValid)} kg"
+                            } else {
+                                "Stok habis (0 ${produk.satuanJual})"
                             }
                         } else {
                             if (produk.stokKemasanValid > 0) {

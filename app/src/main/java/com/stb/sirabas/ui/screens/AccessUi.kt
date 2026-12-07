@@ -1,17 +1,21 @@
 package com.stb.sirabas.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +58,92 @@ internal object AccessColors {
     val GoldInk: Color
         @Composable
         get() = MaterialTheme.colorScheme.onTertiaryContainer
+}
+
+@Composable
+internal fun AuthBrandPanel(compact: Boolean = false) {
+    val hijauTua = Color(0xFF174536)
+    val hijauMuda = Color(0xFF26714F)
+    val paddingPanel = if (compact) 12.dp else 20.dp
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                brush = Brush.linearGradient(
+                    colors = listOf(hijauMuda, hijauTua)
+                ),
+                shape = RoundedCornerShape(24.dp)
+            )
+            .padding(paddingPanel)
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            drawCircle(
+                color = Color.White.copy(alpha = 0.06f),
+                radius = size.minDimension * 0.62f,
+                center = Offset(size.width * 0.98f, size.height * 0.12f)
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.04f),
+                radius = size.minDimension * 0.38f,
+                center = Offset(size.width * 0.9f, size.height * 0.16f)
+            )
+        }
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.logo_stb),
+                        contentDescription = "Logo PT Sri Tani Berkah",
+                        modifier = Modifier
+                            .size(if (compact) 38.dp else 58.dp)
+                            .padding(if (compact) 3.dp else 5.dp)
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "SIRABAS",
+                        color = Color.White,
+                        fontSize = if (compact) 17.sp else 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp
+                    )
+                    if (!compact) {
+                        Text(
+                            text = "PT Sri Tani Berkah",
+                            color = Color.White.copy(alpha = 0.82f),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+
+            if (!compact) {
+                Text(
+                    text = "Operasional beras, lebih terhubung.",
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Produksi dan penjualan dalam satu sistem.",
+                    color = Color.White.copy(alpha = 0.82f),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -158,6 +248,8 @@ internal fun AccessPage(
     title: String,
     onBack: () -> Unit,
     headerTetap: Boolean = false,
+    showBrandHeader: Boolean = true,
+    authHeader: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scrollState = rememberScrollState()
@@ -191,22 +283,84 @@ internal fun AccessPage(
                         .padding(start = 20.dp, end = 20.dp, top = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        SirabasBackButton(onClick = onBack)
+                    if (authHeader) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = AccessColors.SoftGreen
+                            ) {
+                                IconButton(
+                                    onClick = onBack,
+                                    modifier = Modifier.size(46.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.sirabas_arrow_left),
+                                        contentDescription = "Kembali",
+                                        tint = AccessColors.Green,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
 
-                        Text(
-                            text = title,
-                            modifier = Modifier.weight(1f),
-                            fontSize = 22.sp,
-                            lineHeight = 28.sp,
-                            color = AccessColors.Ink,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "PENDAFTARAN STAF",
+                                    color = AccessColors.Green,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp
+                                )
+                                Text(
+                                    text = title,
+                                    color = AccessColors.Ink,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = AccessColors.SoftGold
+                            ) {
+                                Text(
+                                    text = "AKUN BARU",
+                                    modifier = Modifier.padding(
+                                        horizontal = 10.dp,
+                                        vertical = 7.dp
+                                    ),
+                                    color = AccessColors.GoldInk,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            SirabasBackButton(onClick = onBack)
+
+                            Text(
+                                text = title,
+                                modifier = Modifier.weight(1f),
+                                fontSize = 22.sp,
+                                lineHeight = 28.sp,
+                                color = AccessColors.Ink,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
                     HorizontalDivider(color = AccessColors.Border)
@@ -225,22 +379,24 @@ internal fun AccessPage(
                     modifier = areaIsi.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.logo_stb),
-                            contentDescription = "Logo PT Sri Tani Berkah",
-                            modifier = Modifier.size(40.dp)
-                        )
+                    if (showBrandHeader) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.logo_stb),
+                                contentDescription = "Logo PT Sri Tani Berkah",
+                                modifier = Modifier.size(40.dp)
+                            )
 
-                        Text(
-                            text = "SIRABAS",
-                            fontSize = 20.sp,
-                            color = AccessColors.Ink,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                            Text(
+                                text = "SIRABAS",
+                                fontSize = 20.sp,
+                                color = AccessColors.Ink,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
 
                     content()

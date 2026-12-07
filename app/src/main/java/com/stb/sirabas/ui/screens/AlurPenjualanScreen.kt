@@ -78,14 +78,14 @@ fun AlurPenjualanScreen(
                     keranjang[indeks] = itemLama.copy(
                         jumlah = itemLama.jumlah + jumlah,
                         jumlahKg = itemLama.jumlahKg +
-                                if (produk.isHasilSamping) jumlah.toDouble() else 0.0
+                                if (produk.isHasilSampingPerKg) jumlah.toDouble() else 0.0
                     )
                 } else {
                     keranjang.add(
                         ItemPesananUi(
                             produk = produk,
                             jumlah = jumlah,
-                            jumlahKg = if (produk.isHasilSamping) jumlah.toDouble() else 0.0,
+                            jumlahKg = if (produk.isHasilSampingPerKg) jumlah.toDouble() else 0.0,
                             hargaSatuan = harga
                         )
                     )
@@ -204,14 +204,14 @@ fun AlurPenjualanScreen(
                     keranjang[indeks] = itemLama.copy(
                         jumlah = itemLama.jumlah + jumlah,
                         jumlahKg = itemLama.jumlahKg +
-                                if (produk.isHasilSamping) jumlah.toDouble() else 0.0
+                                if (produk.isHasilSampingPerKg) jumlah.toDouble() else 0.0
                     )
                 } else {
                     keranjang.add(
                         ItemPesananUi(
                             produk = produk,
                             jumlah = jumlah,
-                            jumlahKg = if (produk.isHasilSamping) jumlah.toDouble() else 0.0,
+                            jumlahKg = if (produk.isHasilSampingPerKg) jumlah.toDouble() else 0.0,
                             hargaSatuan = harga
                         )
                     )
