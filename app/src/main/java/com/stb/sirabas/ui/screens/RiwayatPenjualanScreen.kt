@@ -33,9 +33,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigInteger
 import java.text.NumberFormat
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 data class PembayaranInvoiceUi(
     val waktu: String,
@@ -67,6 +68,33 @@ data class InvoicePenjualanUi(
 
     val lunas: Boolean
         get() = sisaPiutang == BigInteger.ZERO
+}
+
+private fun formatWaktuPembayaran(value: String, locale: Locale): String {
+    val patterns = listOf(
+        "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+        "yyyy-MM-dd'T'HH:mm:ssXXX",
+        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+        "yyyy-MM-dd'T'HH:mm:ss.SSS",
+        "yyyy-MM-dd'T'HH:mm:ss",
+        "yyyy-MM-dd HH:mm:ss.SSS",
+        "yyyy-MM-dd HH:mm:ss"
+    )
+    for (pattern in patterns) {
+        val parser = SimpleDateFormat(pattern, Locale.US).apply {
+            isLenient = false
+            if (pattern.endsWith("'Z'")) {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+        }
+        val position = ParsePosition(0)
+        val date = parser.parse(value, position)
+        if (date != null && position.index == value.length) {
+            return SimpleDateFormat("dd MMMM yyyy, HH:mm", locale).format(date)
+        }
+    }
+    return value
 }
 
 private fun decodePaymentProof(bytes: ByteArray): Bitmap? {
@@ -201,10 +229,7 @@ fun RiwayatPenjualanScreen(
                     }
 
                     val catatan = PembayaranInvoiceUi(
-                        waktu = SimpleDateFormat(
-                            "dd MMMM yyyy, HH:mm",
-                            locale
-                        ).format(Date()),
+                        waktu = "",
                         nominal = nominal,
                         metode = metode,
                         buktiTransfer = if (metode == "Transfer Bank") bukti else null
@@ -239,6 +264,17 @@ fun RiwayatPenjualanScreen(
                     total + bayar.nominal.toBigInteger()
                 }
                 val saldoAwal = invoice.jumlahDibayar.toBigInteger() - totalRinci
+                var dibayarBerjalan = saldoAwal.max(BigInteger.ZERO)
+                val pembayaranTerurut = invoice.riwayatPembayaran
+                    .mapIndexed { index, bayar ->
+                        dibayarBerjalan += bayar.nominal.toBigInteger()
+                        Triple(
+                            index + 1,
+                            bayar,
+                            (invoice.total - dibayarBerjalan).max(BigInteger.ZERO)
+                        )
+                    }
+                    .asReversed()
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -309,7 +345,8 @@ fun RiwayatPenjualanScreen(
                             }
                         }
 
-                        items(invoice.riwayatPembayaran.asReversed()) { bayar ->
+                        items(pembayaranTerurut) { rincian ->
+                            val (nomorCicilan, bayar, sisaSetelahBayar) = rincian
                             OutlinedCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp)
@@ -318,6 +355,11 @@ fun RiwayatPenjualanScreen(
                                     modifier = Modifier.padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
+                                    Text(
+                                        text = "Pembayaran ke-$nomorCicilan",
+                                        color = warna.onSurfaceVariant,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
                                     Text(
                                         text = rupiah(bayar.nominal),
                                         color = warna.primary,
@@ -328,8 +370,19 @@ fun RiwayatPenjualanScreen(
                                         text = bayar.metode,
                                         style = MaterialTheme.typography.bodyMedium
                                     )
+                                    val waktuBayar =
+                                        formatWaktuPembayaran(bayar.waktu, locale)
                                     Text(
-                                        text = bayar.waktu,
+                                        text = "${bayar.metode} · " +
+                                                waktuBayar.ifBlank {
+                                                    "Tanggal tidak tersedia"
+                                                },
+                                        color = warna.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = "Sisa setelah pembayaran " +
+                                                rupiah(sisaSetelahBayar),
                                         color = warna.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodySmall
                                     )

@@ -209,7 +209,7 @@ data class InvoiceItemDto(
 
 data class InvoicePaymentDto(
     val id: Long? = null,
-    val waktu: String? = null,
+    val tanggal: String? = null,
     val jumlah: Long = 0,
     val metode_bayar: String? = null,
     val bukti_transfer_tersedia: Boolean = false
@@ -233,7 +233,10 @@ data class PaymentRequest(
 )
 
 data class PaymentCreatedDto(
-    val payment_id: Long? = null
+    val payment_id: Long? = null,
+    val tanggal: String? = null,
+    val jumlah: Long? = null,
+    val metode_bayar: String? = null
 )
 
 data class ShipRequest(

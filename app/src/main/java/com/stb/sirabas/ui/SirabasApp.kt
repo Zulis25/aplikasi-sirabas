@@ -807,7 +807,7 @@ private fun DashboardPenjualanSirabas(
                                 metodePembayaran = inv.pembayaran.orEmpty().lastOrNull()?.metode_bayar,
                                 riwayatPembayaran = inv.pembayaran.orEmpty().map { pay ->
                                     PembayaranInvoiceUi(
-                                        waktu = pay.waktu.orEmpty(),
+                                        waktu = pay.tanggal.orEmpty(),
                                         nominal = pay.jumlah,
                                         metode = pay.metode_bayar ?: "TUNAI",
                                         buktiTransfer = pay.id?.let {
@@ -1002,7 +1002,26 @@ private fun DashboardPenjualanSirabas(
                                         val paymentId = res.data.payment_id
                                         var pesanSimpan =
                                             "Pembayaran untuk ${invoiceBaru.nomor} berhasil dicatat di server."
-                                        var invoiceTersimpan = invoiceBaru
+                                        var invoiceTersimpan = invoiceBaru.copy(
+                                            riwayatPembayaran =
+                                                invoiceBaru.riwayatPembayaran.mapIndexed {
+                                                        index,
+                                                        payment ->
+                                                    if (index == invoiceBaru.riwayatPembayaran.lastIndex) {
+                                                        payment.copy(
+                                                            waktu = res.data.tanggal.orEmpty(),
+                                                            nominal = res.data.jumlah
+                                                                ?: payment.nominal,
+                                                            metode = res.data.metode_bayar
+                                                                ?: payment.metode,
+                                                            paymentId = paymentId
+                                                                ?: payment.paymentId
+                                                        )
+                                                    } else {
+                                                        payment
+                                                    }
+                                                }
+                                        )
 
                                         if (paymentWithProof != null && paymentId != null) {
                                             val upload =
@@ -1012,12 +1031,12 @@ private fun DashboardPenjualanSirabas(
                                                     resolver = context.contentResolver,
                                                     uri = paymentWithProof.buktiTransfer!!
                                                 )
-                                            invoiceTersimpan = invoiceBaru.copy(
+                                            invoiceTersimpan = invoiceTersimpan.copy(
                                                 riwayatPembayaran =
-                                                    invoiceBaru.riwayatPembayaran.mapIndexed {
+                                                    invoiceTersimpan.riwayatPembayaran.mapIndexed {
                                                             index,
                                                             payment ->
-                                                        if (index == invoiceBaru.riwayatPembayaran.lastIndex) {
+                                                        if (index == invoiceTersimpan.riwayatPembayaran.lastIndex) {
                                                             payment.copy(
                                                                 paymentId = paymentId,
                                                                 buktiTransferTersedia =

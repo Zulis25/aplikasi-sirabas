@@ -183,6 +183,11 @@ fun CatatPembayaranScreen(
                         text = "Metode pembayaran",
                         fontWeight = FontWeight.SemiBold
                     )
+                    Text(
+                        text = "Tanggal dan waktu pembayaran dicatat otomatis saat disimpan.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
 
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
