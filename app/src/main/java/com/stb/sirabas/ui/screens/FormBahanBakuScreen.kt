@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -66,6 +68,31 @@ fun FormBahanBakuScreen(
             .distinct()
     }
 
+    // Requester membantu menggulir form ke target yang sedang dijelaskan.
+    val targetRequesters = remember {
+        listOf(
+            "form-bahan-header",
+            "form-bahan-jenis",
+            "form-bahan-pemasok",
+            "form-bahan-daerah",
+            "form-bahan-tanggal",
+            "form-bahan-berat",
+            "form-bahan-pengujian",
+            "form-bahan-kadar-air",
+            "form-bahan-derajat-sosoh",
+            "form-bahan-broken",
+            "form-bahan-simpan"
+        ).associateWith { BringIntoViewRequester() }
+    }
+
+    val targetPanduanAktif = LocalPanduanTargetAktif.current.value
+
+    LaunchedEffect(targetPanduanAktif) {
+        targetPanduanAktif?.let { idTarget ->
+            targetRequesters[idTarget]?.bringIntoView()
+        }
+    }
+
     // Menerima angka desimal dengan koma maupun titik.
     val beratAngka = bacaAngkaBahan(berat)
     val airAngka = bacaAngkaBahan(air)
@@ -112,27 +139,41 @@ fun FormBahanBakuScreen(
         ) {
             SirabasBackButton(onClick = onKembali, label = "Kembali ke daftar")
 
-            SirabasPageHeader(
-                section = "Produksi",
-                title = "Tambah bahan masuk",
-                description = "Nomor penerimaan · $kodeBaru",
-                badge = "Baru"
-            )
-
-            AccessCard {
-                Text(
-                    text = "Jenis bahan baku",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-header"))
+                    .panduanTarget("form-bahan-header")
+            ) {
+                SirabasPageHeader(
+                    section = "Produksi",
+                    title = "Tambah bahan masuk",
+                    description = "Nomor penerimaan · $kodeBaru",
+                    badge = "Baru"
                 )
+            }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf("Gabah", "Beras").forEach { pilihan ->
-                        FilterChip(
-                            selected = jenis == pilihan,
-                            onClick = { jenis = pilihan },
-                            label = { Text(pilihan) }
-                        )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-jenis"))
+                    .panduanTarget("form-bahan-jenis")
+            ) {
+                AccessCard {
+                    Text(
+                        text = "Jenis bahan baku",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf("Gabah", "Beras").forEach { pilihan ->
+                            FilterChip(
+                                selected = jenis == pilihan,
+                                onClick = { jenis = pilihan },
+                                label = { Text(pilihan) }
+                            )
+                        }
                     }
                 }
             }
@@ -144,7 +185,12 @@ fun FormBahanBakuScreen(
                 fontWeight = FontWeight.SemiBold
             )
 
-            Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-pemasok"))
+                    .panduanTarget("form-bahan-pemasok")
+            ) {
                 KolomPenerimaan(
                     judul = "Nama pemasok",
                     nilai = supplier,
@@ -218,7 +264,12 @@ fun FormBahanBakuScreen(
                 }
             }
 
-            Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-daerah"))
+                    .panduanTarget("form-bahan-daerah")
+            ) {
                 KolomPenerimaan(
                     judul = "Asal daerah",
                     nilai = daerah,
@@ -255,71 +306,113 @@ fun FormBahanBakuScreen(
                 }
             }
 
-            KolomPenerimaan(
-                judul = "Tanggal masuk",
-                nilai = tanggal,
-                ubah = { tanggal = it },
-                petunjuk = "Format: tahun-bulan-tanggal, misalnya 2026-11-11.",
-                error = if (periksa && salahTanggal) {
-                    "Masukkan tanggal yang valid dengan format yyyy-MM-dd."
-                } else null
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-tanggal"))
+                    .panduanTarget("form-bahan-tanggal")
+            ) {
+                KolomPenerimaan(
+                    judul = "Tanggal masuk",
+                    nilai = tanggal,
+                    ubah = { tanggal = it },
+                    petunjuk = "Format: tahun-bulan-tanggal, misalnya 2026-11-11.",
+                    error = if (periksa && salahTanggal) {
+                        "Masukkan tanggal yang valid dengan format yyyy-MM-dd."
+                    } else null
+                )
+            }
 
-            KolomPenerimaan(
-                judul = "Berat masuk (kg)",
-                nilai = berat,
-                ubah = { berat = it },
-                angka = true,
-                petunjuk = "Contoh: 500 atau 500,5. Tanpa pemisah ribuan.",
-                error = if (periksa && salahBerat) {
-                    "Berat harus berupa angka lebih dari 0 kg."
-                } else null
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-berat"))
+                    .panduanTarget("form-bahan-berat")
+            ) {
+                KolomPenerimaan(
+                    judul = "Berat masuk (kg)",
+                    nilai = berat,
+                    ubah = { berat = it },
+                    angka = true,
+                    petunjuk = "Contoh: 500 atau 500,5. Tanpa pemisah ribuan.",
+                    error = if (periksa && salahBerat) {
+                        "Berat harus berupa angka lebih dari 0 kg."
+                    } else null
+                )
+            }
 
             HorizontalDivider(color = AccessColors.Border)
 
-            Text(
-                text = "Pengujian bahan baku",
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-pengujian"))
+                    .panduanTarget("form-bahan-pengujian")
+            ) {
+                Text(
+                    text = "Pengujian bahan baku",
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
 
-            KolomPenerimaan(
-                judul = "Kadar air (%)",
-                nilai = air,
-                ubah = { air = it },
-                angka = true,
-                error = if (periksa && salahAir) {
-                    "Masukkan kadar air antara 0 dan 100%."
-                } else null
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-kadar-air"))
+                    .panduanTarget("form-bahan-kadar-air")
+            ) {
+                KolomPenerimaan(
+                    judul = "Kadar air (%)",
+                    nilai = air,
+                    ubah = { air = it },
+                    angka = true,
+                    error = if (periksa && salahAir) {
+                        "Masukkan kadar air antara 0 dan 100%."
+                    } else null
+                )
+            }
 
-            KolomPenerimaan(
-                judul = "Derajat sosoh (%)",
-                nilai = sosoh,
-                ubah = { sosoh = it },
-                angka = true,
-                petunjuk = if (jenis == "Gabah") {
-                    "Kosongkan jika belum diuji."
-                } else null,
-                error = if (periksa && salahSosoh) {
-                    "Masukkan derajat sosoh antara 0 dan 100%."
-                } else null
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-derajat-sosoh"))
+                    .panduanTarget("form-bahan-derajat-sosoh")
+            ) {
+                KolomPenerimaan(
+                    judul = "Derajat sosoh (%)",
+                    nilai = sosoh,
+                    ubah = { sosoh = it },
+                    angka = true,
+                    petunjuk = if (jenis == "Gabah") {
+                        "Kosongkan jika belum diuji."
+                    } else null,
+                    error = if (periksa && salahSosoh) {
+                        "Masukkan derajat sosoh antara 0 dan 100%."
+                    } else null
+                )
+            }
 
-            KolomPenerimaan(
-                judul = "Broken (%)",
-                nilai = broken,
-                ubah = { broken = it },
-                angka = true,
-                petunjuk = if (jenis == "Gabah") {
-                    "Kosongkan jika belum diuji."
-                } else null,
-                error = if (periksa && salahBroken) {
-                    "Masukkan persentase broken antara 0 dan 100%."
-                } else null
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-broken"))
+                    .panduanTarget("form-bahan-broken")
+            ) {
+                KolomPenerimaan(
+                    judul = "Broken (%)",
+                    nilai = broken,
+                    ubah = { broken = it },
+                    angka = true,
+                    petunjuk = if (jenis == "Gabah") {
+                        "Kosongkan jika belum diuji."
+                    } else null,
+                    error = if (periksa && salahBroken) {
+                        "Masukkan persentase broken antara 0 dan 100%."
+                    } else null
+                )
+            }
 
             if (onSimpanDraf != null) {
                 OutlinedButton(
@@ -346,37 +439,44 @@ fun FormBahanBakuScreen(
                 }
             }
 
-            Button(
-                enabled = !sedangMenyimpan,
-                onClick = {
-                    periksa = true
-
-                    if (valid && beratAngka != null) {
-                        onSimpan(
-                            BahanBakuUi(
-                                kode = kodeBaru,
-                                tanggal = tanggal.trim(),
-                                jenis = jenis,
-                                supplier = supplier.trim(),
-                                asalDaerah = daerah.trim(),
-                                beratKg = beratAngka,
-                                kadarAir = airAngka,
-                                derajatSosoh = sosohAngka,
-                                broken = brokenAngka
-                            )
-                        )
-                    }
-                },
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AccessColors.Green,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                    .bringIntoViewRequester(targetRequesters.getValue("form-bahan-simpan"))
+                    .panduanTarget("form-bahan-simpan")
             ) {
-                Text("Simpan penerimaan", fontWeight = FontWeight.SemiBold)
+                Button(
+                    enabled = !sedangMenyimpan,
+                    onClick = {
+                        periksa = true
+
+                        if (valid && beratAngka != null) {
+                            onSimpan(
+                                BahanBakuUi(
+                                    kode = kodeBaru,
+                                    tanggal = tanggal.trim(),
+                                    jenis = jenis,
+                                    supplier = supplier.trim(),
+                                    asalDaerah = daerah.trim(),
+                                    beratKg = beratAngka,
+                                    kadarAir = airAngka,
+                                    derajatSosoh = sosohAngka,
+                                    broken = brokenAngka
+                                )
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AccessColors.Green,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Text("Simpan penerimaan", fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

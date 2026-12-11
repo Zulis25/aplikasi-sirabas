@@ -131,13 +131,7 @@ fun ProduksiTersimpanScreen(
             Text("Siapkan label karung")
         }
 
-        OutlinedButton(
-            onClick = onKembaliKeProduksi,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("Kembali ke menu Produksi", color = AccessColors.Green)
-        }
+        SirabasBackButton(onClick = onKembaliKeProduksi, label = "Kembali ke menu Produksi")
     }
 }
 

@@ -96,13 +96,7 @@ fun PenerimaanTersimpanScreen(
             Text("Cetak label lot")
         }
 
-        OutlinedButton(
-            onClick = onKembaliKeDaftar,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("Kembali ke daftar bahan masuk", color = AccessColors.Green)
-        }
+        SirabasBackButton(onClick = onKembaliKeDaftar, label = "Kembali ke daftar bahan masuk")
     }
 }
 

@@ -54,6 +54,7 @@ fun ProdukReturScreen(
         item {
             Text(
                 text = "Produk Retur",
+                modifier = Modifier.panduanTarget("produksi-retur-header"),
                 color = AccessColors.Ink,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
@@ -89,7 +90,7 @@ fun ProdukReturScreen(
         item {
             OutlinedButton(
                 onClick = onTambahRetur,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().panduanTarget("produksi-retur-tambah"),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text("+ Catat retur", color = AccessColors.Green)

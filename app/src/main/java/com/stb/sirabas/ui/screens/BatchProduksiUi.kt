@@ -10,7 +10,7 @@ private val polaBeratKemasanLabel = Regex(
 private val polaKodeKarungApi = Regex("""^(.+)-K(\d+)$""")
 private val polaKodeKarungLokal = Regex("""^(.+)-P(\d+)-K(\d+)$""")
 
-private fun jumlahKarungLabel(hasil: HasilUtamaProduksiUi): BigInteger? {
+internal fun jumlahKarungLabel(hasil: HasilUtamaProduksiUi): BigInteger? {
     val beratKemasan = polaBeratKemasanLabel.find(hasil.kemasan.trim())
         ?.groupValues
         ?.get(1)

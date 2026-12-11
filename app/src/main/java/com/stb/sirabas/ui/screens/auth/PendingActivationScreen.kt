@@ -1,8 +1,10 @@
+
 package com.stb.sirabas.ui.screens.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -38,13 +41,18 @@ fun PendingActivationScreen(
     nama: String,
     username: String,
     whatsapp: String,
-    statusAktivasi: String = "MENUNGGU_AKTIVASI", // "MENUNGGU_AKTIVASI", "AKTIF", "NON_AKTIF"
+    statusAktivasi: String = "MENUNGGU_AKTIVASI",
+    @Suppress("UNUSED_PARAMETER")
     onCekStatus: () -> Unit = {},
     onMasuk: () -> Unit = {}
 ) {
     val statusClean = statusAktivasi.uppercase().trim()
+
     val isAktif = statusClean == "AKTIF"
-    val isNonAktif = statusClean == "NON_AKTIF" || statusClean == "TIDAK_AKTIF" || statusClean == "DITOLAK"
+
+    val isNonAktif = statusClean == "NON_AKTIF" ||
+            statusClean == "TIDAK_AKTIF" ||
+            statusClean == "DITOLAK"
 
     val badgeText = when {
         isAktif -> "Aktif"
@@ -71,9 +79,14 @@ fun PendingActivationScreen(
     }
 
     val descriptionText = when {
-        isAktif -> "Akun Anda telah disetujui dan diaktifkan oleh Admin. Silakan tekan tombol di bawah untuk masuk ke aplikasi."
-        isNonAktif -> "Akun Anda sedang dinonaktifkan atau belum disetujui oleh Admin. Silakan hubungi pengelola sistem untuk informasi lebih lanjut."
-        else -> "Akun Anda sedang menunggu aktivasi oleh Admin. Pemberitahuan akan dikirim ke nomor WhatsApp yang Anda daftarkan setelah akun aktif."
+        isAktif ->
+            "Akun Anda telah disetujui dan diaktifkan oleh Admin. Silakan kembali ke halaman login untuk masuk ke aplikasi."
+
+        isNonAktif ->
+            "Akun Anda sedang dinonaktifkan atau belum disetujui oleh Admin. Silakan hubungi pengelola sistem untuk informasi lebih lanjut."
+
+        else ->
+            "Akun Anda sedang menunggu aktivasi oleh Admin. Status akun akan diperiksa secara otomatis tanpa perlu menekan tombol cek status."
     }
 
     AccessPage(
@@ -81,16 +94,16 @@ fun PendingActivationScreen(
         onBack = onMasuk,
         headerTetap = true
     ) {
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
 
-        // IKON DAN PEMBERITAHUAN UTAMA
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // IKON STATUS AKTIVASI
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+
             Surface(
                 color = badgeBg,
                 shape = RoundedCornerShape(24.dp)
@@ -109,7 +122,7 @@ fun PendingActivationScreen(
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.sirabas_clock),
-                            contentDescription = null,
+                            contentDescription = "Status aktivasi",
                             modifier = Modifier.size(42.dp),
                             tint = badgeColor
                         )
@@ -127,9 +140,7 @@ fun PendingActivationScreen(
 
             Text(
                 text = descriptionText,
-                modifier = Modifier.padding(
-                    horizontal = 8.dp
-                ),
+                modifier = Modifier.padding(horizontal = 8.dp),
                 color = AccessColors.Muted,
                 fontSize = 14.sp,
                 lineHeight = 23.sp,
@@ -137,12 +148,11 @@ fun PendingActivationScreen(
             )
         }
 
-        Spacer(
-            modifier = Modifier.height(4.dp)
-        )
+        Spacer(modifier = Modifier.height(4.dp))
 
-        // IDENTITAS AKUN
+        // INFORMASI AKUN
         AccessCard {
+
             Surface(
                 color = badgeBg,
                 shape = RoundedCornerShape(8.dp)
@@ -205,10 +215,48 @@ fun PendingActivationScreen(
             }
         }
 
-        // TOMBOL AKSI
-        if (!isAktif) {
+        // STATUS PEMERIKSAAN OTOMATIS
+        if (!isAktif && !isNonAktif) {
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFFF0F4F1),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = 14.dp,
+                        vertical = 13.dp
+                    ),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(17.dp),
+                        color = AccessColors.Green,
+                        strokeWidth = 2.dp
+                    )
+
+                    Spacer(modifier = Modifier.size(10.dp))
+
+                    Text(
+                        text = "Pemeriksaan otomatis setiap 15 detik",
+                        color = AccessColors.Muted,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // TOMBOL KEMBALI
+        if (isAktif) {
+
             Button(
-                onClick = onCekStatus,
+                onClick = onMasuk,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp),
@@ -219,11 +267,13 @@ fun PendingActivationScreen(
                 )
             ) {
                 Text(
-                    text = "Cek status aktivasi",
+                    text = "Login sekarang",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
+
+        } else {
 
             OutlinedButton(
                 onClick = onMasuk,
@@ -239,29 +289,9 @@ fun PendingActivationScreen(
                     color = AccessColors.Ink
                 )
             }
-        } else {
-            Button(
-                onClick = onMasuk,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AccessColors.Green,
-                    contentColor = Color.White
-                )
-            ) {
-                Text(
-                    text = "Masuk ke aplikasi",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
         }
 
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 

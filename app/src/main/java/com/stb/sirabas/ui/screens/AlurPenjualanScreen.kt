@@ -131,7 +131,16 @@ fun AlurPenjualanScreen(
                 )
 
                 val invoiceFinal = if (status == "Lunas") {
-                    invoiceAwal.copy(jumlahDibayar = invoiceAwal.total.toLong())
+                    val pembayaran = PembayaranInvoiceUi(
+                        waktu = waktuPencatatanPembayaran(),
+                        nominal = invoiceAwal.total.toLong(),
+                        metode = requireNotNull(metode),
+                        buktiTransfer = bukti
+                    )
+                    invoiceAwal.copy(
+                        jumlahDibayar = pembayaran.nominal,
+                        riwayatPembayaran = listOf(pembayaran)
+                    )
                 } else {
                     invoiceAwal
                 }
@@ -331,6 +340,8 @@ private fun DetailSetelahCheckout(
                 daftarItem = invoice.daftarItem,
                 jumlahDibayar = invoice.jumlahDibayar,
                 metodePembayaran = invoice.metodePembayaran,
+                riwayatPembayaran = invoice.riwayatPembayaran,
+                totalTersimpan = invoice.totalTersimpan,
                 onUnduhGambar = simpanGambar,
                 onCetak = cetakInvoice
             )

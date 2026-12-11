@@ -80,9 +80,7 @@ internal fun DialogPeriksaKarung(
             }
         },
         dismissButton = {
-            TextButton(onClick = onKembali, enabled = !sedangKonfirmasi) {
-                Text("Kembali")
-            }
+            SirabasBackButton(onClick = onKembali, enabled = !sedangKonfirmasi)
         }
     )
 }

@@ -152,26 +152,29 @@ private fun FormHitungProduksi(
 
         Text(
             text = "Hasil Produksi",
+            modifier = Modifier.panduanTargetScroll("produksi-hasil-header"),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = AccessColors.Ink
         )
 
-        if (bahanTersedia.isEmpty()) {
-            Text("Belum ada lot bahan yang tersedia.")
-        } else {
-            PilihanProduksi(
-                label = "Bahan yang diproduksi",
-                petunjuk = "Pilih lot bahan baku",
-                nilai = kodeTerpilih,
-                pilihan = bahanTersedia.map { it.kode },
-                teksPilihan = { kode ->
-                    val bahan = bahanTersedia.firstOrNull { it.kode == kode }
-                    if (bahan == null) kode
-                    else "${bahan.kode} · ${bahan.jenis} · ${bahan.supplier}"
-                },
-                onPilih = { kodeTerpilih = it }
-            )
+        Column(modifier = Modifier.panduanTargetScroll("produksi-hasil-lot")) {
+            if (bahanTersedia.isEmpty()) {
+                Text("Belum ada lot bahan yang tersedia.")
+            } else {
+                PilihanProduksi(
+                    label = "Bahan yang diproduksi",
+                    petunjuk = "Pilih lot bahan baku",
+                    nilai = kodeTerpilih,
+                    pilihan = bahanTersedia.map { it.kode },
+                    teksPilihan = { kode ->
+                        val bahan = bahanTersedia.firstOrNull { it.kode == kode }
+                        if (bahan == null) kode
+                        else "${bahan.kode} · ${bahan.jenis} · ${bahan.supplier}"
+                    },
+                    onPilih = { kodeTerpilih = it }
+                )
+            }
         }
 
         if (sumber != null && batasSumber != null) {

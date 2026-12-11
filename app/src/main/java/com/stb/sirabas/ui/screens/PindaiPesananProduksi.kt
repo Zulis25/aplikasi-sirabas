@@ -1,6 +1,5 @@
 package com.stb.sirabas.ui.screens
 
-import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -70,8 +69,13 @@ fun PersiapanDenganPemindai(
     val pesananKini by rememberUpdatedState(daftarPesanan)
     val batchKini by rememberUpdatedState(batchProduksi)
 
+    var pesanPindai by remember { mutableStateOf<String?>(null) }
     fun beriPesan(teks: String) {
-        Toast.makeText(context, teks, Toast.LENGTH_LONG).show()
+        pesanPindai = teks
+    }
+
+    pesanPindai?.let { pesan ->
+        DialogPesanSirabas("Pemindaian karung", pesan, onTutup = { pesanPindai = null })
     }
 
     fun catatQr(nomorPesanan: String, isiQr: String?) {
@@ -105,7 +109,7 @@ fun PersiapanDenganPemindai(
 
         val kirimScan = onScanBerhasil
         if (kirimScan == null) {
-            beriPesan("Layanan server tidak tersedia. QR belum dicatat.")
+            beriPesan("Pemindaian belum bisa disimpan. Coba lagi.")
             return
         }
 
@@ -118,9 +122,7 @@ fun PersiapanDenganPemindai(
                         namaProduk = namaProduk,
                         kemasan = kemasanProduk
                     )
-                    beriPesan("${label.kode} berhasil diverifikasi server.")
-                } else {
-                    beriPesan("${label.kode} belum diproses server. Periksa pesan error lalu pindai ulang.")
+
                 }
             } finally {
                 sedangMengirim = false
@@ -139,7 +141,7 @@ fun PersiapanDenganPemindai(
                             catatQr(pesanan.nomorPesanan, barcode.rawValue)
                         }
                         .addOnFailureListener {
-                            beriPesan("Pemindai belum bisa dibuka. Periksa Google Play services dan coba lagi.")
+                            beriPesan("Pemindai belum bisa dibuka. Coba lagi.")
                         }
                         .addOnCompleteListener {
                             sedangMemindai = false

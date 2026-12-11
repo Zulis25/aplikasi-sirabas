@@ -81,7 +81,7 @@ fun StokBahanBakuScreen(
             ) {
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().panduanTarget("produksi-stok-header").pembatasHeader(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -133,7 +133,8 @@ fun StokBahanBakuScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                            .horizontalScroll(rememberScrollState())
+                            .panduanTarget("produksi-stok-filter"),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         pilihanKategori.forEach { pilihan ->
@@ -209,7 +210,7 @@ fun StokBahanBakuScreen(
                     if (produkUtama.isEmpty()) {
                         item {
                             PesanKosongGudang(
-                                "Data stok hasil utama dari server belum tersedia."
+                                "Data stok hasil utama belum tersedia."
                             )
                         }
                     } else {

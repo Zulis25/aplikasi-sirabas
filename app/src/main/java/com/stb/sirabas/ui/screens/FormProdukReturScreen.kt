@@ -78,6 +78,7 @@ fun FormProdukReturScreen(
 
         Text(
             text = "Catat retur",
+            modifier = Modifier.panduanTargetScroll("produksi-retur-form-header"),
             color = AccessColors.Ink,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold
@@ -211,7 +212,7 @@ fun FormProdukReturScreen(
             onValueChange = { alasan = it },
             label = { Text("Alasan retur") },
             minLines = 2,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().panduanTargetScroll("produksi-retur-form-alasan")
         )
 
         Button(

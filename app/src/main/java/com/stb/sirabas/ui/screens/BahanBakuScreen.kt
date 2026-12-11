@@ -3,6 +3,7 @@ package com.stb.sirabas.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -51,6 +52,21 @@ fun BahanBakuScreen(
         mutableStateOf(false)
     }
 
+    val listState = rememberLazyListState()
+    val targetAktif = LocalPanduanTargetAktif.current.value
+
+    LaunchedEffect(targetAktif) {
+        val indeksTujuan = when (targetAktif) {
+            "bahan-list-header" -> 0
+            "bahan-list-tambah" -> if (onTambah != null) 1 else -1
+            else -> -1
+        }
+
+        if (indeksTujuan >= 0) {
+            listState.animateScrollToItem(indeksTujuan)
+        }
+    }
+
     val daftarTanggal = data.orEmpty()
         .map { it.tanggal }
         .distinct()
@@ -79,24 +95,33 @@ fun BahanBakuScreen(
         color = AccessColors.Background
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                SirabasPageHeader(
-                    section = "Produksi",
-                    title = "Bahan baku masuk",
-                    description = "Daftar penerimaan beras dan gabah.",
-                    badge = "Penerimaan"
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .panduanTarget("bahan-list-header")
+                ) {
+                    SirabasPageHeader(
+                        section = "Produksi",
+                        title = "Bahan baku masuk",
+                        description = "Daftar penerimaan beras dan gabah.",
+                        badge = "Penerimaan"
+                    )
+                }
             }
 
             if (onTambah != null) {
                 item {
                     Button(
                         onClick = onTambah,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .panduanTarget("bahan-list-tambah"),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AccessColors.Green,

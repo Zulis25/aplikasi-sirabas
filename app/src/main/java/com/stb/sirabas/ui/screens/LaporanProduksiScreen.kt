@@ -87,7 +87,10 @@ fun LaporanProduksiScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().panduanTargetScroll("produksi-laporan-header").pembatasHeader(),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
             Text(
                 text = "SIRABAS  /  PRODUKSI",
                 color = MaterialTheme.colorScheme.primary,
@@ -109,6 +112,7 @@ fun LaporanProduksiScreen(
         }
 
         PilihanLaporan(
+            modifier = Modifier.panduanTargetScroll("produksi-laporan-jenis"),
             label = "Jenis laporan",
             nilai = jenis,
             pilihan = jenisLaporanProduksi,
@@ -116,6 +120,7 @@ fun LaporanProduksiScreen(
         )
 
         PilihanLaporan(
+            modifier = Modifier.panduanTargetScroll("produksi-laporan-periode"),
             label = "Periode",
             nilai = periode,
             pilihan = periodeLaporanProduksi,
@@ -213,7 +218,7 @@ fun LaporanProduksiScreen(
                 }
             },
             enabled = rentang != null,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().panduanTargetScroll("produksi-laporan-unduh"),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AccessColors.Green,
@@ -230,11 +235,12 @@ private fun PilihanLaporan(
     label: String,
     nilai: String,
     pilihan: List<String>,
-    onPilih: (String) -> Unit
+    onPilih: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var terbuka by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = label,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

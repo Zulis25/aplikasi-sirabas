@@ -1,6 +1,17 @@
 package com.stb.sirabas.ui
 
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import android.content.pm.PackageManager
+import com.stb.sirabas.util.NotifikasiPesananProduksi
 import android.content.pm.ApplicationInfo
+import com.google.gson.Gson
+import com.google.gson.JsonParseException
+import com.stb.sirabas.data.remote.InvoiceDto
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,12 +52,75 @@ import com.stb.sirabas.data.repository.PenjualanRepository
 import com.stb.sirabas.data.repository.ProduksiRepository
 import kotlinx.coroutines.launch
 
+private fun com.stb.sirabas.data.remote.InvoicePaymentDto.kePembayaranUi(
+    riwayatLokal: List<PembayaranInvoiceUi>
+): PembayaranInvoiceUi {
+    val lokal = id?.let { paymentId -> riwayatLokal.firstOrNull { it.paymentId == paymentId } }
+    return PembayaranInvoiceUi(
+        waktu = tanggal?.takeIf { it.isNotBlank() } ?: lokal?.waktu.orEmpty(),
+        nominal = jumlah,
+        metode = metode_bayar ?: lokal?.metode ?: "TUNAI",
+        buktiTransfer = lokal?.buktiTransfer,
+        paymentId = id,
+        buktiTransferTersedia = bukti_transfer_tersedia
+    )
+}
+
+private fun InvoiceDto.itemPesanan(
+    katalog: Map<String, ProdukPenjualanUi>
+): List<ItemPesananUi> = items.orEmpty().mapNotNull { item ->
+    val kode = item.kode_produk.orEmpty()
+    val produkKatalog = katalog[kode]
+    val nama = item.nama_produk.orEmpty().ifBlank { produkKatalog?.nama.orEmpty() }.ifBlank { kode }
+    if (nama.isBlank()) return@mapNotNull null
+
+    val satuan = item.satuan?.trim()?.takeIf { it.isNotEmpty() }
+        ?: if ((item.jumlah_kg ?: 0.0) > 0 && (item.jumlah ?: 0) <= 0) "kg" else produkKatalog?.satuanJual ?: "kemasan"
+    val jumlah = item.jumlah ?: 0
+    val jumlahKg = item.jumlah_kg ?: if (satuan.equals("kg", true)) jumlah.toDouble() else 0.0
+    val kuantitas = if (satuan.equals("kg", true)) jumlahKg else jumlah.toDouble()
+    val harga = item.harga_satuan ?: item.harga
+        ?: item.subtotal?.takeIf { kuantitas > 0 }?.let { (it / kuantitas).toLong() } ?: 0L
+
+    ItemPesananUi(
+        produk = ProdukPenjualanUi(
+            kode = kode,
+            nama = nama,
+            kemasan = item.kemasan?.takeIf { it.isNotBlank() } ?: produkKatalog?.kemasan,
+            satuanJual = satuan,
+            jenisProduk = item.jenis_produk ?: produkKatalog?.jenisProduk
+        ),
+        jumlah = jumlah,
+        jumlahKg = jumlahKg,
+        hargaSatuan = harga,
+        subtotalTersimpan = item.subtotal
+    )
+}
+
+private fun InvoiceDto.gabungRiwayatPembayaran(invoice: InvoicePenjualanUi): InvoicePenjualanUi {
+    val histori = pembayaran.orEmpty().map { it.kePembayaranUi(invoice.riwayatPembayaran) }
+    val nominalTercatat = histori.sumOf { it.nominal }
+    val nominalDibayar = maxOf(invoice.jumlahDibayar, jumlah_dibayar, nominalTercatat)
+    val riwayat = if (histori.isNotEmpty() &&
+        nominalTercatat >= invoice.riwayatPembayaran.sumOf { it.nominal }
+    ) {
+        histori
+    } else {
+        invoice.riwayatPembayaran
+    }
+    return invoice.copy(
+        jumlahDibayar = nominalDibayar,
+        riwayatPembayaran = riwayat,
+        metodePembayaran = riwayat.lastOrNull()?.metode ?: invoice.metodePembayaran
+    )
+}
+
 private const val PERUSAHAAN = "PT. Sri Tani Berkah"
 private const val ALAMAT_KANTOR = "Jl. Poros Makassar - Maros Km. 20, Kab. Maros, Sulawesi Selatan"
 private const val TELEPON_KANTOR = "0812-4211-8888"
 
 @Composable
-fun SirabasApp() {
+fun SirabasApp(onKeluarAplikasi: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val buildDebug =
@@ -208,6 +282,14 @@ fun SirabasApp() {
         kembaliKeLogin()
     }
 
+    var konfirmasiKeluarAplikasi by rememberSaveable { mutableStateOf(false) }
+    BackHandler(
+        enabled = onKeluarAplikasi != null && !tampilkanSplash && !authSubmitting &&
+                layar != "register" && layar != "menunggu_aktivasi"
+    ) {
+        konfirmasiKeluarAplikasi = true
+    }
+
     val sedangDiDashboard = layar == "produksi" || layar == "penjualan"
 
     SIRABASTheme(
@@ -314,7 +396,7 @@ fun SirabasApp() {
                                                         statusAktivasiAkun = "NON_AKTIF"
                                                         layar = "menunggu_aktivasi"
                                                     } else {
-                                                        pesan = res.message
+                                                        pesan = parseApiErrorMessage(res.message)
                                                     }
                                                 }
                                             }
@@ -351,7 +433,7 @@ fun SirabasApp() {
                                         }
 
                                         is AuthResult.Error -> {
-                                            pesan = res.message
+                                            pesan = parseApiErrorMessage(res.message)
                                         }
 
                                         else -> {}
@@ -417,7 +499,7 @@ fun SirabasApp() {
 
                                 is AuthResult.Error -> {
                                     // Pertahankan status terakhir jika koneksi gagal.
-                                    pesan = hasil.message
+                                    pesan = parseApiErrorMessage(hasil.message)
                                     break
                                 }
                             }
@@ -481,6 +563,7 @@ fun SirabasApp() {
                             },
                             onKeluar = {
                                 authRepository.logout()
+                                NotifikasiPesananProduksi.bersihkan(konteksSesi)
                                 sesiLogin.edit()
                                     .remove("username")
                                     .remove("nama_lengkap")
@@ -525,6 +608,19 @@ fun SirabasApp() {
             }
         }
 
+        if (konfirmasiKeluarAplikasi) {
+            DialogKonfirmasiKeluar(
+                judul = "Keluar dari aplikasi?",
+                pesan = "Apakah kamu yakin ingin menutup SIRABAS?",
+                label = "Keluar aplikasi",
+                onBatal = { konfirmasiKeluarAplikasi = false },
+                onKonfirmasi = {
+                    konfirmasiKeluarAplikasi = false
+                    onKeluarAplikasi?.invoke()
+                }
+            )
+        }
+
         pesan?.let { isi ->
             DialogPesanSirabas(
                 judul = "Pemberitahuan",
@@ -549,6 +645,7 @@ private fun MenuAkunSirabas(
     var profil by remember { mutableStateOf(profilAwal) }
     var halaman by rememberSaveable { mutableStateOf("akun") }
     var bukaBahasa by rememberSaveable { mutableStateOf(false) }
+    var konfirmasiLogout by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -602,10 +699,10 @@ private fun MenuAkunSirabas(
                                 teleponPerusahaan = TELEPON_KANTOR
                             )
                             halaman = "akun"
-                            onPesan("Profil berhasil diperbarui di server.")
+                            onPesan("Perubahan profil berhasil disimpan.")
                         }
                         is AuthResult.Error -> {
-                            onPesan(res.message)
+                            onPesan(parseApiErrorMessage(res.message))
                         }
                         else -> {}
                     }
@@ -623,7 +720,20 @@ private fun MenuAkunSirabas(
             onUbahModeGelap = onModeGelap,
             onUbahUkuranTeks = onUbahUkuranTeks,
             onTentang = { halaman = "tentang" },
-            onKeluar = onKeluar
+            onKeluar = { konfirmasiLogout = true }
+        )
+    }
+
+    if (konfirmasiLogout) {
+        DialogKonfirmasiKeluar(
+            judul = "Keluar dari akun?",
+            pesan = "Kamu perlu masuk kembali untuk menggunakan akun ini.",
+            label = "Logout",
+            onBatal = { konfirmasiLogout = false },
+            onKonfirmasi = {
+                konfirmasiLogout = false
+                onKeluar()
+            }
         )
     }
 
@@ -639,6 +749,23 @@ private fun MenuAkunSirabas(
             }
         )
     }
+}
+
+@Composable
+private fun DialogKonfirmasiKeluar(
+    judul: String,
+    pesan: String,
+    label: String,
+    onBatal: () -> Unit,
+    onKonfirmasi: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onBatal,
+        title = { Text(judul) },
+        text = { Text(pesan) },
+        confirmButton = { TextButton(onClick = onKonfirmasi) { Text(label) } },
+        dismissButton = { TextButton(onClick = onBatal) { Text("Batal") } }
+    )
 }
 
 @Composable
@@ -660,6 +787,25 @@ private fun DashboardPenjualanSirabas(
     val scope = rememberCoroutineScope()
 
     val refreshMutex = remember(penjualanRepository) { Mutex() }
+    val cacheRincian = remember(context, profil.username) {
+        context.getSharedPreferences("sirabas_rincian_invoice_${profil.username}", Context.MODE_PRIVATE)
+    }
+    val gsonRincian = remember { Gson() }
+
+    fun bacaRincian(nomor: String): List<ItemPesananUi> {
+        val json = cacheRincian.getString(nomor, null) ?: return emptyList()
+        return try {
+            gsonRincian.fromJson(json, Array<ItemPesananUi>::class.java)?.toList().orEmpty()
+        } catch (_: JsonParseException) {
+            emptyList()
+        }
+    }
+
+    fun simpanRincian(nomor: String, item: List<ItemPesananUi>) {
+        if (item.isNotEmpty()) {
+            cacheRincian.edit().putString(nomor, gsonRincian.toJson(item)).apply()
+        }
+    }
 
     suspend fun loadData(showIndicator: Boolean = false) {
         refreshMutex.withLock {
@@ -748,77 +894,23 @@ private fun DashboardPenjualanSirabas(
 
                 when (val resInv = penjualanRepository.getInvoices()) {
                     is ApiResult.Success -> {
-                        val buktiLokalPerPembayaran = daftarInvoice
-                            .flatMap { it.riwayatPembayaran }
-                            .mapNotNull { payment ->
-                                val id = payment.paymentId
-                                val uri = payment.buktiTransfer
-                                if (id != null && uri != null) id to uri else null
-                            }
-                            .toMap()
+                        val sebelumnya = daftarInvoice.associateBy { it.nomor }
+                        val katalog = (produkUtama + produkSamping).associateBy { it.kode }
                         val invs = resInv.data.orEmpty().map { inv ->
-                            val rawItems = inv.items.orEmpty()
-                            val itemsMapped = if (rawItems.isNotEmpty()) {
-                                rawItems.map { item ->
-                                    val price = item.harga?.takeIf { it > 0 }
-                                        ?: item.harga_satuan?.takeIf { it > 0 }
-                                        ?: item.subtotal?.let { if ((item.jumlah ?: 0) > 0) it / (item.jumlah ?: 1) else null }
-                                        ?: 0L
-
-                                    ItemPesananUi(
-                                        produk = ProdukPenjualanUi(
-                                            kode = item.kode_produk.orEmpty(),
-                                            nama = item.nama_produk.orEmpty().ifBlank { item.kode_produk.orEmpty() },
-                                            kemasan = item.kemasan.orEmpty().ifBlank { "karung" },
-                                            satuanJual = if (item.satuan == "kg") "kg" else "karung",
-                                            jenisProduk = item.jenis_produk,
-                                            stokTersedia = 99,
-                                            hargaKatalog = price
-                                        ),
-                                        jumlah = item.jumlah ?: 0,
-                                        jumlahKg = item.jumlah_kg ?: 0.0,
-                                        hargaSatuan = price
-                                    )
-                                }
-                            } else {
-                                val tagihan = inv.total_tagihan ?: inv.total ?: 0L
-                                listOf(
-                                    ItemPesananUi(
-                                        produk = ProdukPenjualanUi(
-                                            kode = "TAGIHAN",
-                                            nama = "Total Tagihan Invoice",
-                                            kemasan = "Paket",
-                                            satuanJual = "unit",
-                                            stokTersedia = 99,
-                                            hargaKatalog = tagihan
-                                        ),
-                                        jumlah = 1,
-                                        hargaSatuan = tagihan
-                                    )
+                            val lama = sebelumnya[inv.nomor_invoice]
+                            val item = lama?.daftarItem.orEmpty().ifEmpty { bacaRincian(inv.nomor_invoice) }
+                                .ifEmpty { inv.itemPesanan(katalog) }
+                            inv.gabungRiwayatPembayaran(
+                                InvoicePenjualanUi(
+                                    nomor = inv.nomor_invoice,
+                                    tanggal = inv.tanggal?.takeIf { it.isNotBlank() } ?: lama?.tanggal.orEmpty(),
+                                    pelanggan = inv.pelanggan?.takeIf { it.isNotBlank() } ?: lama?.pelanggan.orEmpty(),
+                                    daftarItem = item,
+                                    jumlahDibayar = lama?.jumlahDibayar ?: 0L,
+                                    metodePembayaran = lama?.metodePembayaran,
+                                    riwayatPembayaran = lama?.riwayatPembayaran.orEmpty(),
+                                    totalTersimpan = inv.total_tagihan ?: inv.total ?: lama?.totalTersimpan
                                 )
-                            }
-                            val paid = if (inv.jumlah_dibayar > 0) inv.jumlah_dibayar else inv.pembayaran.orEmpty().sumOf { it.jumlah }
-                            InvoicePenjualanUi(
-                                nomor = inv.nomor_invoice,
-                                tanggal = inv.tanggal.orEmpty(),
-                                pelanggan = inv.pelanggan.orEmpty(),
-                                daftarItem = itemsMapped,
-                                jumlahDibayar = paid,
-                                metodePembayaran = inv.pembayaran.orEmpty().lastOrNull()?.metode_bayar,
-                                riwayatPembayaran = inv.pembayaran.orEmpty().map { pay ->
-                                    PembayaranInvoiceUi(
-                                        waktu = pay.tanggal.orEmpty(),
-                                        nominal = pay.jumlah,
-                                        metode = pay.metode_bayar ?: "TUNAI",
-                                        buktiTransfer = pay.id?.let {
-                                            buktiLokalPerPembayaran[it]
-                                        },
-                                        paymentId = pay.id,
-                                        buktiTransferTersedia =
-                                            pay.bukti_transfer_tersedia
-                                    )
-                                },
-                                totalTersimpan = inv.total_tagihan ?: inv.total
                             )
                         }
                         daftarInvoice.clear()
@@ -877,18 +969,20 @@ private fun DashboardPenjualanSirabas(
                         )
                         when (val res = penjualanRepository.createInvoice(req)) {
                             is ApiResult.Success -> {
+                                simpanRincian(newInv.nomor, newInv.daftarItem)
                                 val paymentWithProof = newInv.riwayatPembayaran
                                     .lastOrNull()
                                     ?.takeIf { it.buktiTransfer != null }
-                                var invoiceUntukUi = newInv
-                                var pesanSimpan = "Invoice ${newInv.nomor} berhasil dibuat di server."
+                                val paymentId = res.data.payment_id
+                                var invoiceUntukUi = newInv.copy(
+                                    riwayatPembayaran = newInv.riwayatPembayaran.map { it.copy(paymentId = paymentId) }
+                                )
+                                var pesanSimpan = "Invoice ${newInv.nomor} berhasil dibuat."
 
                                 if (paymentWithProof != null) {
-                                    val paymentId = res.data.payment_id
                                     if (paymentId == null) {
                                         pesanSimpan =
-                                            "Invoice tersimpan, tetapi server tidak mengembalikan " +
-                                                    "ID pembayaran untuk menyimpan bukti transfer."
+                                            "Invoice tersimpan. Bukti transfer belum tersimpan."
                                     } else {
                                         val upload = penjualanRepository.uploadPaymentProof(
                                             nomorInvoice = newInv.nomor,
@@ -913,9 +1007,7 @@ private fun DashboardPenjualanSirabas(
                                         )
                                         if (upload is ApiResult.Error) {
                                             pesanSimpan =
-                                                "Invoice tersimpan, tetapi bukti transfer belum " +
-                                                        "berhasil dicadangkan: " +
-                                                        parseApiErrorMessage(upload.message)
+                                                "Invoice tersimpan. Bukti transfer belum tersimpan. Buka riwayat pembayaran untuk mencoba lagi."
                                         } else {
                                             pesanSimpan =
                                                 "Invoice dan bukti transfer berhasil disimpan."
@@ -971,12 +1063,33 @@ private fun DashboardPenjualanSirabas(
                                             }
                                     )
                                 }
-                                onPesan("Bukti transfer berhasil dicadangkan di server.")
+                                onPesan("Bukti transfer berhasil disimpan.")
                                 loadData()
                             }
                             is ApiResult.Error -> {
                                 onPesan(parseApiErrorMessage(res.message))
                             }
+                        }
+                    }
+                },
+                onAmbilRincianInvoice = { nomor ->
+                    val hasil = penjualanRepository.getInvoiceDetail(nomor)
+                    if (hasil is ApiResult.Success && hasil.data.nomor_invoice == nomor) {
+                        val indeks = daftarInvoice.indexOfFirst { it.nomor == nomor }
+                        val terbaru = daftarInvoice.getOrNull(indeks)
+                        if (terbaru != null) {
+                            val detail = hasil.data
+                            val katalog = (produkUtama + produkSamping + terbaru.daftarItem.map { it.produk })
+                                .associateBy { it.kode }
+                            val item = detail.itemPesanan(katalog).ifEmpty { terbaru.daftarItem }
+                            val invoiceRinci = detail.gabungRiwayatPembayaran(terbaru).copy(
+                                daftarItem = item,
+                                tanggal = detail.tanggal?.takeIf { it.isNotBlank() } ?: terbaru.tanggal,
+                                pelanggan = detail.pelanggan?.takeIf { it.isNotBlank() } ?: terbaru.pelanggan,
+                                totalTersimpan = detail.total_tagihan ?: detail.total ?: terbaru.totalTersimpan
+                            )
+                            daftarInvoice[indeks] = invoiceRinci
+                            simpanRincian(nomor, item)
                         }
                     }
                 },
@@ -1001,7 +1114,7 @@ private fun DashboardPenjualanSirabas(
                                             ?.takeIf { it.buktiTransfer != null }
                                         val paymentId = res.data.payment_id
                                         var pesanSimpan =
-                                            "Pembayaran untuk ${invoiceBaru.nomor} berhasil dicatat di server."
+                                            "Pembayaran untuk ${invoiceBaru.nomor} berhasil dicatat."
                                         var invoiceTersimpan = invoiceBaru.copy(
                                             riwayatPembayaran =
                                                 invoiceBaru.riwayatPembayaran.mapIndexed {
@@ -1009,7 +1122,7 @@ private fun DashboardPenjualanSirabas(
                                                         payment ->
                                                     if (index == invoiceBaru.riwayatPembayaran.lastIndex) {
                                                         payment.copy(
-                                                            waktu = res.data.tanggal.orEmpty(),
+                                                            waktu = res.data.tanggal?.takeIf { it.isNotBlank() } ?: payment.waktu,
                                                             nominal = res.data.jumlah
                                                                 ?: payment.nominal,
                                                             metode = res.data.metode_bayar
@@ -1048,19 +1161,23 @@ private fun DashboardPenjualanSirabas(
                                                     }
                                             )
                                             pesanSimpan = if (upload is ApiResult.Error) {
-                                                "Pembayaran tersimpan, tetapi bukti transfer " +
-                                                        "belum berhasil dicadangkan: " +
-                                                        parseApiErrorMessage(upload.message)
+                                                "Pembayaran tercatat. Bukti transfer belum tersimpan. Buka riwayat pembayaran untuk mencoba lagi."
                                             } else {
                                                 "Pembayaran dan bukti transfer berhasil disimpan."
                                             }
                                         } else if (paymentWithProof != null) {
                                             pesanSimpan =
-                                                "Pembayaran tersimpan, tetapi server tidak " +
-                                                        "mengembalikan ID pembayaran untuk bukti transfer."
+                                                "Pembayaran tercatat. Bukti transfer belum tersimpan."
                                         }
 
-                                        daftarInvoice[indeks] = invoiceTersimpan
+                                        val indeksTerkini = daftarInvoice.indexOfFirst { it.nomor == invoiceTersimpan.nomor }
+                                        val terkini = daftarInvoice.getOrNull(indeksTerkini)
+                                        if (terkini != null && terkini.jumlahDibayar <= invoiceTersimpan.jumlahDibayar) {
+                                            daftarInvoice[indeksTerkini] = invoiceTersimpan.copy(
+                                                daftarItem = terkini.daftarItem.ifEmpty { invoiceTersimpan.daftarItem },
+                                                totalTersimpan = terkini.totalTersimpan ?: invoiceTersimpan.totalTersimpan
+                                            )
+                                        }
                                         onPesan(pesanSimpan)
                                         loadData()
                                     }
@@ -1079,7 +1196,37 @@ private fun DashboardPenjualanSirabas(
         laporan = {
             LaporanPenjualanDenganExcel(
                 daftarInvoice = daftarInvoice,
-                onPesan = onPesan
+                onPesan = onPesan,
+                lengkapiRiwayat = { invoice ->
+                    val riwayat = invoice.riwayatPembayaran
+                    val pembayaranLengkap = invoice.jumlahDibayar <= 0 ||
+                        (riwayat.distinctBy { it.paymentId ?: it }.sumOf { it.nominal } >= invoice.jumlahDibayar &&
+                            riwayat.none { it.waktu.isBlank() })
+                    if (invoice.daftarItem.isNotEmpty() && pembayaranLengkap) {
+                        invoice
+                    } else {
+                        when (val hasil = penjualanRepository.getInvoiceDetail(invoice.nomor)) {
+                            is ApiResult.Success -> {
+                                val detail = hasil.data
+                                if (detail.nomor_invoice != invoice.nomor) {
+                                    invoice
+                                } else {
+                                    val katalog = (produkUtama + produkSamping + invoice.daftarItem.map { it.produk })
+                                        .associateBy { it.kode }
+                                    val item = invoice.daftarItem.ifEmpty { detail.itemPesanan(katalog) }
+                                    val pembayaran = detail.pembayaran.orEmpty().map { it.kePembayaranUi(riwayat) }
+                                    val nominalDetail = pembayaran.distinctBy { it.paymentId ?: it }.sumOf { it.nominal }
+                                    val nominalLokal = riwayat.distinctBy { it.paymentId ?: it }.sumOf { it.nominal }
+                                    val histori = if (pembayaran.isNotEmpty() &&
+                                        nominalDetail in nominalLokal..invoice.jumlahDibayar
+                                    ) pembayaran else riwayat
+                                    invoice.copy(daftarItem = item, riwayatPembayaran = histori)
+                                }
+                            }
+                            is ApiResult.Error -> invoice
+                        }
+                    }
+                }
             )
         },
             akun = halamanAkun
@@ -1097,10 +1244,21 @@ private fun DashboardProduksiSirabas(
     onPesan: (String) -> Unit
 ) {
     val konteksSesi = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    var lastOrderCount by remember { mutableStateOf(-1) }
+    val notifikasiPesanan = remember(konteksSesi, profil.username) {
+        NotifikasiPesananProduksi(konteksSesi, profil.username)
+    }
+    val izinNotifikasi = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(notifikasiPesanan) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(konteksSesi, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            notifikasiPesanan.perluMemintaIzin()
+        ) {
+            izinNotifikasi.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     var daftarBahan by remember { mutableStateOf<List<BahanBakuUi>>(emptyList()) }
     var daftarBatch by remember { mutableStateOf<List<BatchProduksiUi>>(emptyList()) }
-    var pesananProduksi by remember { mutableStateOf<List<ProductionOrderUi>>(emptyList()) }
+    var pesananProduksi by remember { mutableStateOf<List<ProductionOrderUi>?>(null) }
     var pemindaianPending by remember {
         mutableStateOf<List<com.stb.sirabas.data.remote.PendingProductionScanDto>>(emptyList())
     }
@@ -1142,10 +1300,7 @@ private fun DashboardProduksiSirabas(
             when (val resOrders = produksiRepository.getProductionOrders()) {
                 is ApiResult.Success -> {
                     val rawOrders = resOrders.data.orEmpty()
-                    if (lastOrderCount >= 0 && rawOrders.size > lastOrderCount) {
-                        com.stb.sirabas.util.SoundUtils.playSound(konteksSesi, "whatsapp_audio")
-                    }
-                    lastOrderCount = rawOrders.size
+                    notifikasiPesanan.periksa(rawOrders)
                     pesananProduksi = rawOrders.map { item ->
                         val (namaProd, kemasanProd) = uraiKodeProduk(item.kode_produk.orEmpty(), katalogProduk)
                         mapProductionOrder(item, namaProd, kemasanProd)
@@ -1285,7 +1440,7 @@ private fun DashboardProduksiSirabas(
                 when (val res = produksiRepository.scanOrderLabel(nomorPesanan, kodeKarung)) {
                     is ApiResult.Success -> {
                         com.stb.sirabas.util.SoundUtils.playSound(konteksSesi, "sirabas_scan_berhasil")
-                        onPesan("Karung $kodeKarung diverifikasi dan dicatat di server. Stok belum berubah.")
+                        onPesan("Karung berhasil dipindai. Stok akan diperbarui setelah pengiriman dikonfirmasi.")
                         loadData()
                         true
                     }
@@ -1304,8 +1459,7 @@ private fun DashboardProduksiSirabas(
                 ) {
                     is ApiResult.Success -> {
                         onPesan(
-                            "$nomorPesanan · ${kodeKarung.size} karung dikonfirmasi. " +
-                                    "Memperbarui stok dari server."
+                            "Pengiriman $nomorPesanan dikonfirmasi untuk ${kodeKarung.size} karung."
                         )
                         loadData()
                         true
@@ -1331,7 +1485,7 @@ private fun DashboardProduksiSirabas(
                         )
                         when (val res = produksiRepository.createRawMaterial(req)) {
                             is ApiResult.Success -> {
-                                onPesan("Bahan baku ${res.data.nomor_penerimaan} tersimpan di server.")
+                                onPesan("Penerimaan bahan baku ${res.data.nomor_penerimaan} berhasil dicatat.")
                                 loadData()
                             }
                             is ApiResult.Error -> {
@@ -1371,7 +1525,7 @@ private fun DashboardProduksiSirabas(
                     when (val res = produksiRepository.createProductionBatch(req)) {
                         is ApiResult.Success -> {
                             val serverKode = res.data["kode_batch"]?.toString() ?: batch.kode
-                            onPesan("Batch produksi $serverKode tersimpan di server.")
+                            onPesan("Hasil produksi $serverKode berhasil dicatat.")
                             loadData()
                         }
                         is ApiResult.Error -> {
@@ -1392,10 +1546,7 @@ private fun DashboardProduksiSirabas(
                     stokBahanBakuKg = daftarBahan.sumOf { it.sisaLot },
                     jumlahTugasLabel = daftarBatch.size,
                     drafPenerimaanKg = 0.0,
-                    pesanan = if (pesananProduksi.isNotEmpty()) {
-                        pesananProduksi
-                    } else {
-                        daftarInvoice.flatMap { invoice ->
+                    pesanan = pesananProduksi ?: daftarInvoice.flatMap { invoice ->
                             invoice.daftarItem.mapNotNull { item ->
                                 val produk = item.produk
 
@@ -1420,7 +1571,6 @@ private fun DashboardProduksiSirabas(
                                 )
                             }
                         }
-                    }
                 )
             },
             halamanAkun = halamanAkun
@@ -1487,11 +1637,33 @@ private fun uraiKodeProduk(
 }
 
 private fun parseApiErrorMessage(msg: String): String {
-    return if (msg.contains("{\"detail\":")) {
-        val detail = msg.substringAfter("{\"detail\":\"").substringBefore("\"}")
-        detail.ifBlank { msg }
+    if (msg.startsWith("Gagal terhubung", ignoreCase = true)) {
+        return "Koneksi sedang bermasalah. Periksa internet kamu, lalu coba lagi."
+    }
+
+    val ringkasan = msg.substringBefore('{').substringBefore('[')
+        .substringBefore(':').replace(Regex("""\s*\(\d{3}\)\s*$"""), "").trim()
+    val isiJson = msg.indexOf('{')
+    val detail = if (isiJson >= 0) {
+        runCatching {
+            com.google.gson.JsonParser.parseString(msg.substring(isiJson)).asJsonObject
+                .get("detail")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+        }.getOrNull()
     } else {
-        msg
+        null
+    }
+    val bahasaTeknis = Regex(
+        """\b(server|api|sql|exception|backend|stack|endpoint|localhost|constraint|foreign.?key)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    fun layakTampil(teks: String?) =
+        !teks.isNullOrBlank() && teks.length <= 180 && !bahasaTeknis.containsMatchIn(teks) &&
+            !teks.contains("://") && !teks.contains('<')
+
+    return when {
+        layakTampil(detail) -> detail!!
+        layakTampil(ringkasan) -> ringkasan
+        else -> "Tindakan belum berhasil. Silakan coba lagi."
     }
 }
 

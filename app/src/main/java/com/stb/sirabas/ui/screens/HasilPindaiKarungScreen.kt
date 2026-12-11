@@ -134,13 +134,7 @@ fun HasilPindaiKarungScreen(
             }
         }
 
-        OutlinedButton(
-            onClick = onKembali,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("Kembali ke persiapan pengiriman")
-        }
+        SirabasBackButton(onClick = onKembali, label = "Kembali ke persiapan pengiriman")
     }
 }
 

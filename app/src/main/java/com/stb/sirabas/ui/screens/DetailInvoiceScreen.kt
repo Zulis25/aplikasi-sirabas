@@ -32,7 +32,10 @@ fun DetailInvoiceScreen(
     jumlahDibayar: Long,
     metodePembayaran: String?,
     onUnduhGambar: () -> Unit,
-    onCetak: () -> Unit
+    onCetak: () -> Unit,
+    riwayatPembayaran: List<PembayaranInvoiceUi> = emptyList(),
+    totalTersimpan: Long? = null,
+    memuatRincian: Boolean = false
 ) {
     val formatAngka = remember {
         NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID"))
@@ -41,8 +44,8 @@ fun DetailInvoiceScreen(
     fun rupiah(nominal: BigInteger): String =
         "Rp${formatAngka.format(nominal)}"
 
-    val total = daftarItem.fold(BigInteger.ZERO) { jumlah, item ->
-        jumlah + item.hargaSatuan.toBigInteger() * item.jumlah.toBigInteger()
+    val total = totalTersimpan?.toBigInteger() ?: daftarItem.fold(BigInteger.ZERO) { jumlah, item ->
+        jumlah + item.subtotal.toBigInteger()
     }
 
     val dibayar = jumlahDibayar.toBigInteger()
@@ -152,7 +155,7 @@ fun DetailInvoiceScreen(
                         }
                     }
 
-                    BarisDetailInvoice("Tanggal pesanan", tanggalPesanan)
+                    BarisDetailInvoice("Tanggal pesanan", formatTanggalPesananInvoice(tanggalPesanan))
                     BarisDetailInvoice("Pelanggan", namaPelanggan)
 
                     HorizontalDivider(color = AccessColors.Border)
@@ -163,10 +166,15 @@ fun DetailInvoiceScreen(
                         fontWeight = FontWeight.SemiBold
                     )
 
+                    if (memuatRincian || daftarItem.isEmpty()) {
+                        Text(
+                            if (memuatRincian) "Memuat rincian invoice…" else "Rincian produk belum tersedia.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     daftarItem.forEach { item ->
                         val produk = item.produk
-                        val subtotal = item.hargaSatuan.toBigInteger() *
-                                item.jumlah.toBigInteger()
+                        val subtotal = item.subtotal.toBigInteger()
 
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
@@ -174,7 +182,7 @@ fun DetailInvoiceScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             BarisDetailInvoice(
-                                judul = "${item.jumlah} ${produk.satuanJual} × " +
+                                judul = "${item.jumlahUntukInvoice()} ${produk.satuanJual} × " +
                                         rupiah(item.hargaSatuan.toBigInteger()),
                                 nilai = rupiah(subtotal)
                             )
@@ -193,6 +201,13 @@ fun DetailInvoiceScreen(
                     if (jumlahDibayar > 0 && !metodePembayaran.isNullOrBlank()) {
                         BarisDetailInvoice("Metode pembayaran", metodePembayaran)
                     }
+
+                    barisRiwayatInvoice(total, jumlahDibayar, riwayatPembayaran).forEach { (label, nilai) ->
+                        BarisDetailInvoice(label, nilai)
+                    }
+
+                    BarisDetailInvoice("PAYMENT BANK", REKENING_BANK)
+                    BarisDetailInvoice(REKENING_PEMILIK, REKENING_NOMOR)
 
                     if (!lunas) {
                         Surface(
@@ -227,6 +242,7 @@ fun DetailInvoiceScreen(
             ) {
                 OutlinedButton(
                     onClick = onUnduhGambar,
+                    enabled = !memuatRincian,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = AccessColors.Green
@@ -237,6 +253,7 @@ fun DetailInvoiceScreen(
 
                 Button(
                     onClick = onCetak,
+                    enabled = !memuatRincian,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AccessColors.Green,

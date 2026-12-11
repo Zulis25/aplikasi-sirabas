@@ -154,7 +154,7 @@ private fun buatHtmlInvoice(
     val barisProduk = invoice.daftarItem.joinToString("\n") { item ->
         val produk = item.produk
         val hargaSatuan = item.hargaSatuan.toBigInteger()
-        val subtotal = hargaSatuan * item.jumlah.toBigInteger()
+        val subtotal = item.subtotal.toBigInteger()
 
         """
         <tr>
@@ -162,7 +162,7 @@ private fun buatHtmlInvoice(
                 <strong>${teks(produk.nama)}</strong><br>
                 <small>${teks(produk.kemasan.orEmpty())}</small>
             </td>
-            <td>${item.jumlah} ${teks(produk.satuanJual)}</td>
+            <td>${teks(item.jumlahUntukInvoice())} ${teks(produk.satuanJual)}</td>
             <td class="angka">${rupiah(hargaSatuan)}</td>
             <td class="angka">${rupiah(subtotal)}</td>
         </tr>
@@ -176,6 +176,23 @@ private fun buatHtmlInvoice(
         "<p>Metode pembayaran terakhir: ${teks(metode)}</p>"
     } else {
         ""
+    }
+
+    val pembayaran = invoice.rincianPembayaran()
+    val riwayat = if (pembayaran.isEmpty()) {
+        "<p>Belum ada pembayaran tercatat.</p>"
+    } else {
+        val baris = pembayaran.joinToString("\n") { bayar ->
+            val nominal = bayar.nominal?.toBigInteger()?.let(::rupiah) ?: "—"
+            """<tr><td>${teks(bayar.keterangan)}</td><td>${teks(bayar.tanggal)}</td>
+                <td>${teks(bayar.metode.ifBlank { "—" })}</td><td class="angka">$nominal</td></tr>"""
+        }
+        """
+        <table>
+            <thead><tr><th>Pembayaran</th><th>Tanggal</th><th>Metode</th><th class="angka">Nominal</th></tr></thead>
+            <tbody>$baris</tbody>
+        </table>
+        """.trimIndent()
     }
 
     val barisPiutang = if (invoice.lunas) {
@@ -199,7 +216,9 @@ private fun buatHtmlInvoice(
                 .perusahaan {
                     display: flex;
                     align-items: center;
-                    margin-bottom: 12px;
+                    border-bottom: 2px solid #176344;
+                    padding-bottom: 14px;
+                    margin-bottom: 14px;
                 }
                 .logo {
                     width: 64px;
@@ -213,7 +232,7 @@ private fun buatHtmlInvoice(
                 table {
                     width: 100%;
                     border-collapse: collapse;
-                    margin: 22px 0;
+                    margin: 10px 0 20px;
                 }
                 th, td {
                     padding: 9px 5px;
@@ -221,7 +240,12 @@ private fun buatHtmlInvoice(
                     text-align: left;
                     vertical-align: top;
                 }
-                th { color: #123f2e; }
+                th { color: #123f2e; background: #e8f2eb; }
+                tbody tr:nth-child(even) { background: #f6f8f6; }
+                thead { display: table-header-group; }
+                h3 { color: #176344; margin: 20px 0 8px; page-break-after: avoid; }
+                .ringkasan { border: 1px solid #ccd8ce; border-radius: 8px; padding: 12px; }
+                .transfer { margin-top: 28px; padding-top: 12px; border-top: 2px solid #176344; }
                 small { color: #506657; }
                 .angka { text-align: right; }
                 tr, .ringkasan { page-break-inside: avoid; }
@@ -239,9 +263,10 @@ private fun buatHtmlInvoice(
 
             <h1>Invoice</h1>
             <p>${teks(invoice.nomor)}</p>
-            <p>Tanggal pesanan: ${teks(invoice.tanggal)}</p>
+            <p>Tanggal pesanan: ${teks(formatTanggalPesananInvoice(invoice.tanggal))}</p>
             <p>Pelanggan: ${teks(invoice.pelanggan)}</p>
 
+            <h3>Rincian pesanan</h3>
             <table>
                 <thead>
                     <tr>
@@ -252,7 +277,7 @@ private fun buatHtmlInvoice(
                     </tr>
                 </thead>
                 <tbody>
-                    $barisProduk
+                    ${barisProduk.ifEmpty { "<tr><td colspan=\"4\">Rincian produk belum tersedia.</td></tr>" }}
                 </tbody>
             </table>
 
@@ -262,6 +287,13 @@ private fun buatHtmlInvoice(
                 <p>Status pembayaran: $status</p>
                 $barisMetode
                 $barisPiutang
+            </div>
+            <h3>Riwayat pembayaran</h3>
+            $riwayat
+            <div class="ringkasan transfer">
+                <p>Transfer bank <strong>$REKENING_BANK</strong></p>
+                <p><strong>$REKENING_NOMOR</strong></p>
+                <p>a.n. $REKENING_PEMILIK</p>
             </div>
         </body>
         </html>

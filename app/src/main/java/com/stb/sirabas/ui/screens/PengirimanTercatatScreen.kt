@@ -95,17 +95,7 @@ fun PengirimanTercatatScreen(
             )
         }
 
-        Button(
-            onClick = onKembaliKeBeranda,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AccessColors.Green,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        ) {
-            Text("Kembali ke beranda produksi")
-        }
+        SirabasBackButton(onClick = onKembaliKeBeranda, label = "Kembali ke Beranda Produksi")
     }
 }
 

@@ -1,5 +1,6 @@
 package com.stb.sirabas.ui.screens
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -156,7 +157,7 @@ internal fun SirabasBackButton(
     TextButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Icon(
@@ -186,6 +187,15 @@ internal fun SirabasBackButton(
 }
 
 @Composable
+internal fun Modifier.pembatasHeader(): Modifier {
+    val garis = MaterialTheme.colorScheme.outlineVariant
+    return drawBehind {
+        val y = size.height - 0.5.dp.toPx()
+        drawLine(garis, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+    }.padding(bottom = 12.dp)
+}
+
+@Composable
 internal fun SirabasPageHeader(
     section: String,
     title: String,
@@ -195,7 +205,7 @@ internal fun SirabasPageHeader(
     val warna = MaterialTheme.colorScheme
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().pembatasHeader(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {

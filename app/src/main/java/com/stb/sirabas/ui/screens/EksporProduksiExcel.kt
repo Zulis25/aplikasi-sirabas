@@ -1,6 +1,5 @@
 package com.stb.sirabas.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
@@ -26,6 +25,11 @@ fun LaporanProduksiDenganExcel(
     val scope = rememberCoroutineScope()
     var pilihan by remember { mutableStateOf<DataEksporProduksi?>(null) }
 
+    var pesanEkspor by remember { mutableStateOf<String?>(null) }
+    pesanEkspor?.let { pesan ->
+        DialogPesanSirabas("Unduh laporan produksi", pesan, onTutup = { pesanEkspor = null })
+    }
+
     val pilihLokasi = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -35,28 +39,22 @@ fun LaporanProduksiDenganExcel(
         pilihan = null
 
         if (uri != null && data == null) {
-            Toast.makeText(
-                context,
-                "Pilih kembali periode dan tekan Unduh Excel.",
-                Toast.LENGTH_LONG
-            ).show()
+            pesanEkspor = "Pilih kembali periode dan tekan Unduh Excel."
         } else if (uri != null && data != null) {
             scope.launch {
-                val pesan = try {
+                try {
                     withContext(Dispatchers.IO) {
                         val output = context.contentResolver.openOutputStream(uri, "wt")
                             ?: error("Lokasi penyimpanan tidak dapat dibuka.")
 
                         output.use { tulisLaporanProduksi(it, data) }
                     }
-                    "Laporan produksi berhasil disimpan."
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    "Laporan gagal disimpan. ${e.localizedMessage.orEmpty()}"
+                    pesanEkspor = "Laporan belum bisa disimpan. Coba pilih lokasi lain."
                 }
 
-                Toast.makeText(context, pesan, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -71,7 +69,7 @@ fun LaporanProduksiDenganExcel(
 
             val jenis = permintaan.jenis.replace(' ', '_')
             pilihLokasi.launch(
-                "SIRABAS_${jenis}_${permintaan.tanggalMulai}_${permintaan.tanggalAkhir}.xlsx"
+                "SIRABAS_Produksi_Rincian_${jenis}_${permintaan.tanggalMulai}_${permintaan.tanggalAkhir}.xlsx"
             )
         }
     )
@@ -86,52 +84,68 @@ private fun tulisLaporanProduksi(
     val akhir = permintaan.tanggalAkhir
 
     // Tanggal dari formulir laporan dan data produksi memakai yyyy-MM-dd.
-    tulisLembarSirabas(output, "Produksi") { baris ->
+    val formatTanggal = Regex("""^\d{4}-\d{2}-\d{2}""")
+    fun tanggal(nilai: String) = formatTanggal.find(nilai)?.value.orEmpty()
+
+    val (kolomBerat, kolomTotalBerat) = when (permintaan.jenis) {
+        "Bahan baku masuk" -> setOf(5, 6, 7, 8) to setOf(1)
+        "Hasil produksi" -> setOf(6) to setOf(0, 1, 2, 3)
+        else -> setOf(3) to setOf(0, 1, 2)
+    }
+
+    tulisLembarSirabas(output, permintaan.jenis, kolomBerat, kolomTotalBerat) { baris ->
         baris(listOf("PT. Sri Tani Berkah"))
         baris(listOf(permintaan.jenis))
 
         when (permintaan.jenis) {
             "Bahan baku masuk" -> {
                 baris(listOf("Periode", mulai, akhir))
+                val penerimaanPeriode = data.penerimaan
+                    .filter { tanggal(it.tanggal) in mulai..akhir }
+                    .sortedBy { it.tanggal }
+                baris(listOf("Jumlah penerimaan", "Total berat masuk (kg)"))
+                baris(listOf(penerimaanPeriode.size, penerimaanPeriode.sumOf { it.beratKg.toBigDecimal() }))
+                baris(emptyList())
                 baris(
                     listOf(
-                        "Kode lot", "Tanggal", "Jenis bahan",
-                        "Pemasok", "Asal", "Berat masuk (kg)"
+                        "Kode lot", "Tanggal masuk", "Jenis bahan",
+                        "Pemasok", "Daerah asal", "Berat masuk (kg)",
+                        "Kadar air (%)", "Derajat sosoh (%)", "Broken (%)", "Petugas"
                     )
                 )
-
-                val penerimaanPeriode = data.penerimaan
-                    .filter { it.tanggal in mulai..akhir }
-                    .sortedBy { it.tanggal }
 
                 penerimaanPeriode.forEach { bahan ->
                     baris(
                         listOf(
-                            bahan.kode, bahan.tanggal, bahan.jenis,
-                            bahan.supplier, bahan.asalDaerah,
-                            bahan.beratKg.toString().toBigDecimal()
+                            bahan.kode, tanggal(bahan.tanggal), bahan.jenis,
+                            bahan.supplier, bahan.asalDaerah, bahan.beratKg.toBigDecimal(),
+                            bahan.kadarAir?.toBigDecimal() ?: "", bahan.derajatSosoh?.toBigDecimal() ?: "",
+                            bahan.broken?.toBigDecimal() ?: "", bahan.petugas
                         )
                     )
                 }
 
-                val total = penerimaanPeriode.sumOf {
-                    it.beratKg.toString().toBigDecimal()
-                }
-                baris(listOf("TOTAL", "", "", "", "", total))
             }
 
             "Hasil produksi" -> {
                 baris(listOf("Periode", mulai, akhir))
+                val batchPeriode = data.batch
+                    .filter { tanggal(it.tanggal) in mulai..akhir }
+                    .sortedBy { it.tanggal }
+                baris(listOf("Total bahan dipakai (kg)", "Total hasil utama (kg)", "Total hasil samping (kg)", "Total susut (kg)"))
+                baris(listOf(
+                    batchPeriode.sumOf { it.beratInput },
+                    batchPeriode.sumOf { it.rincian.totalUtamaKg },
+                    batchPeriode.sumOf { it.rincian.totalSampingKg },
+                    batchPeriode.sumOf { it.susut }
+                ))
+                baris(emptyList())
                 baris(
                     listOf(
-                        "Batch", "Tanggal", "Lot bahan", "Kategori",
-                        "Produk", "Kemasan", "Berat (kg)"
+                        "Nomor batch", "Tanggal produksi", "Kode lot bahan", "Kategori",
+                        "Produk", "Kemasan", "Berat (kg)", "Qty karung penuh"
                     )
                 )
-
-                val batchPeriode = data.batch
-                    .filter { it.tanggal in mulai..akhir }
-                    .sortedBy { it.tanggal }
 
                 if (batchPeriode.isEmpty()) {
                     baris(listOf("Belum ada produksi pada periode ini."))
@@ -140,17 +154,17 @@ private fun tulisLaporanProduksi(
                 batchPeriode.forEach { batch ->
                     baris(
                         listOf(
-                            batch.kode, batch.tanggal, batch.kodeBahan,
-                            "Bahan dipakai", "", "", batch.beratInput
+                            batch.kode, tanggal(batch.tanggal), batch.kodeBahan,
+                            "Bahan dipakai", "", "", batch.beratInput, ""
                         )
                     )
 
                     batch.rincian.hasilUtama.forEach { hasil ->
                         baris(
                             listOf(
-                                batch.kode, batch.tanggal, batch.kodeBahan,
+                                batch.kode, tanggal(batch.tanggal), batch.kodeBahan,
                                 "Hasil utama", hasil.namaProduk,
-                                hasil.kemasan, hasil.beratKg
+                                hasil.kemasan, hasil.beratKg, jumlahKarungLabel(hasil) ?: ""
                             )
                         )
                     }
@@ -158,62 +172,70 @@ private fun tulisLaporanProduksi(
                     batch.rincian.hasilSamping.forEach { hasil ->
                         baris(
                             listOf(
-                                batch.kode, batch.tanggal, batch.kodeBahan,
+                                batch.kode, tanggal(batch.tanggal), batch.kodeBahan,
                                 "Hasil samping", hasil.namaProduk,
-                                "Curah", hasil.beratKg
+                                "Curah", hasil.beratKg, ""
                             )
                         )
                     }
 
                     baris(
                         listOf(
-                            batch.kode, batch.tanggal, batch.kodeBahan,
-                            "Susut", "", "", batch.susut
+                            batch.kode, tanggal(batch.tanggal), batch.kodeBahan,
+                            "Susut", "", "", batch.susut, ""
                         )
                     )
                 }
             }
 
             "Stok gudang" -> {
-                baris(listOf("Saldo per tanggal", akhir))
-                baris(listOf("Dasar perhitungan", "Penerimaan dan produksi tercatat"))
-                baris(listOf("Kategori", "Lot atau produk", "Kemasan", "Berat (kg)"))
+                baris(listOf("Posisi per tanggal", akhir))
 
                 // Stok akhir juga mencakup penerimaan dan batch sebelum tanggal mulai.
-                val batchSampaiAkhir = data.batch.filter { it.tanggal <= akhir }
-                val lotSampaiAkhir = data.penerimaan.filter { it.tanggal <= akhir }
-
-                lotSampaiAkhir.forEach { bahan ->
-                    baris(
-                        listOf(
-                            "Bahan baku", bahan.kode, bahan.jenis,
-                            sisaLotKg(bahan, batchSampaiAkhir)
-                        )
-                    )
-                }
+                val batchSampaiAkhir = data.batch.filter { tanggal(it.tanggal) in "0000-01-01"..akhir }
+                val lotSampaiAkhir = data.penerimaan.filter { tanggal(it.tanggal) in "0000-01-01"..akhir }
+                    .sortedBy { it.tanggal }
 
                 val utama = batchSampaiAkhir
                     .flatMap { it.rincian.hasilUtama }
                     .groupBy { it.namaProduk to it.kemasan }
 
-                utama.forEach { (produk, hasil) ->
+                val samping = batchSampaiAkhir
+                    .flatMap { it.rincian.hasilSamping }
+                    .groupBy { it.namaProduk }
+
+                baris(listOf("Sisa bahan baku (kg)", "Hasil utama kumulatif (kg)", "Hasil samping kumulatif (kg)"))
+                baris(listOf(
+                    lotSampaiAkhir.sumOf { sisaLotKg(it, batchSampaiAkhir) },
+                    utama.values.sumOf { hasil -> hasil.sumOf { it.beratKg } },
+                    samping.values.sumOf { hasil -> hasil.sumOf { it.beratKg } }
+                ))
+                baris(emptyList())
+                baris(listOf("Kategori", "Kode lot atau produk", "Jenis bahan / kemasan", "Berat (kg)", "Dasar angka", "Tanggal masuk lot"))
+
+                lotSampaiAkhir.forEach { bahan ->
                     baris(
                         listOf(
-                            "Hasil utama", produk.first, produk.second,
-                            hasil.sumOf { it.beratKg }
+                            "Bahan baku", bahan.kode, bahan.jenis,
+                            sisaLotKg(bahan, batchSampaiAkhir), "Sisa setelah pemakaian", tanggal(bahan.tanggal)
                         )
                     )
                 }
 
-                val samping = batchSampaiAkhir
-                    .flatMap { it.rincian.hasilSamping }
-                    .groupBy { it.namaProduk }
+                utama.forEach { (produk, hasil) ->
+                    baris(
+                        listOf(
+                            "Hasil utama", produk.first, produk.second,
+                            hasil.sumOf { it.beratKg }, "Kumulatif sebelum pengeluaran", ""
+                        )
+                    )
+                }
 
                 samping.forEach { (nama, hasil) ->
                     baris(
                         listOf(
                             "Hasil samping", nama, "Curah",
-                            hasil.sumOf { it.beratKg }
+                            hasil.sumOf { it.beratKg }, "Kumulatif sebelum pengeluaran", ""
                         )
                     )
                 }

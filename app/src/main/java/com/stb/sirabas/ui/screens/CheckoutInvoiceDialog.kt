@@ -75,11 +75,7 @@ fun CheckoutPenjualanDialog(
                 )
                 val hasil = if (status == "Lunas") {
                     val bayar = PembayaranInvoiceUi(
-                        waktu = java.text.DateFormat.getDateTimeInstance(
-                            java.text.DateFormat.MEDIUM,
-                            java.text.DateFormat.SHORT,
-                            Locale.forLanguageTag("id-ID")
-                        ).format(java.util.Date()),
+                        waktu = waktuPencatatanPembayaran(),
                         nominal = invoice.total.toLong(),
                         metode = requireNotNull(metode),
                         buktiTransfer = bukti

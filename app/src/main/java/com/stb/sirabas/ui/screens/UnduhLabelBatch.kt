@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,6 +75,11 @@ fun TombolUnduhLabelBatch(batch: BatchProduksiUi) {
         total + item.jumlah
     }
 
+    var pesanUnduh by remember { mutableStateOf<String?>(null) }
+    pesanUnduh?.let { pesan ->
+        DialogPesanSirabas("Unduh label", pesan, onTutup = { pesanUnduh = null })
+    }
+
     var sedangMenyimpan by remember(batch.kode) { mutableStateOf(false) }
 
     val pilihLokasi = rememberLauncherForActivityResult(
@@ -95,19 +99,10 @@ fun TombolUnduhLabelBatch(batch: BatchProduksiUi) {
                         }
                     }
 
-                    Toast.makeText(
-                        context,
-                        "$totalLabel label berhasil disimpan dalam satu PDF.",
-                        Toast.LENGTH_LONG
-                    ).show()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Toast.makeText(
-                        context,
-                        "PDF gagal disimpan. ${e.localizedMessage.orEmpty()}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    pesanUnduh = "Label belum bisa disimpan. Pilih lokasi lain dan coba lagi."
                 } finally {
                     sedangMenyimpan = false
                 }

@@ -11,7 +11,6 @@ import android.text.TextUtils
 import android.util.Base64
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +44,10 @@ fun QrDanCetakLabelKarung(
     val context = LocalContext.current
     val activity = remember(context) { activityUntukLabel(context) }
     val qr = remember(kodeKarung) { buatQrKarung(kodeKarung) }
+    var pesanCetak by remember { mutableStateOf<String?>(null) }
+    pesanCetak?.let { pesan ->
+        DialogPesanSirabas("Cetak label", pesan, onTutup = { pesanCetak = null })
+    }
     var dokumenMenunggu by remember { mutableStateOf<WebView?>(null) }
 
     DisposableEffect(Unit) {
@@ -70,13 +73,13 @@ fun QrDanCetakLabelKarung(
                 if (dokumenMenunggu != null) return@cetak
 
                 if (activity == null || activity.isFinishing || activity.isDestroyed) {
-                    Toast.makeText(context, "Halaman cetak belum siap.", Toast.LENGTH_SHORT).show()
+                    pesanCetak = "Halaman cetak belum siap. Coba lagi."
                     return@cetak
                 }
 
                 val layanan = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager
                 if (layanan == null) {
-                    Toast.makeText(context, "Layanan cetak tidak tersedia.", Toast.LENGTH_LONG).show()
+                    pesanCetak = "Fitur cetak tidak tersedia di perangkat ini."
                     return@cetak
                 }
 
@@ -101,9 +104,7 @@ fun QrDanCetakLabelKarung(
                                 )
                             } catch (e: RuntimeException) {
                                 view.destroy()
-                                Toast.makeText(
-                                    context, "Dialog cetak gagal dibuka.", Toast.LENGTH_LONG
-                                ).show()
+                                pesanCetak = "Pilihan cetak belum bisa dibuka. Coba lagi."
                             } finally {
                                 dokumenMenunggu = null
                             }
@@ -114,7 +115,7 @@ fun QrDanCetakLabelKarung(
                 } catch (e: Exception) {
                     dokumenMenunggu?.destroy()
                     dokumenMenunggu = null
-                    Toast.makeText(context, "Label gagal disiapkan.", Toast.LENGTH_LONG).show()
+                    pesanCetak = "Label belum bisa disiapkan. Coba lagi."
                 }
             }
         ) {
